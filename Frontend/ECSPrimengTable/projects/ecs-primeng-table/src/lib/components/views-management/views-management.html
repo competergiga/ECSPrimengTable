@@ -16,6 +16,8 @@
                 <tr>
                     <th style="text-align: center;">{{ 'View name' | ecsTranslate }}</th>
                     <th style="text-align: center; max-width: 220px; min-width: 220px; width: 220px;">{{ 'Load on startup' | ecsTranslate }}</th>
+                    <th style="text-align: center;">{{ 'Save columns' | ecsTranslate }}</th>
+                    <th style="text-align: center;">{{ 'Save filters' | ecsTranslate }}</th>
                     <th style="text-align: center; max-width: 220px; min-width: 220px; width: 220px;">{{ 'Actions' | ecsTranslate }}</th>
                 </tr>
             </ng-template>
@@ -25,7 +27,15 @@
                         {{rowData.label}}
                     </td>
                     <td style="text-align: center; max-width: 220px; min-width: 220px; width: 220px;">
-                        <p-checkbox [(ngModel)]="rowData.lastActive" [binary]="true" (onChange)="updateViewActiveStartup(rowData.label)"/>
+                        <p-checkbox [(ngModel)]="rowData.lastActive" [binary]="true" [ariaLabel]="'Load on startup' | ecsTranslate" (onChange)="updateViewActiveStartup(rowData.label)"/>
+                    </td>
+                    <td style="text-align: center;">
+                        <p-checkbox [ngModel]="rowData.saveColumns" [binary]="true" [ariaLabel]="'Save columns' | ecsTranslate"
+                            [disabled]="!rowData.saveFilters" (onChange)="updateViewSections(rowData.label, $event.checked, rowData.saveFilters)"/>
+                    </td>
+                    <td style="text-align: center;">
+                        <p-checkbox [ngModel]="rowData.saveFilters" [binary]="true" [ariaLabel]="'Save filters' | ecsTranslate"
+                            [disabled]="!rowData.saveColumns" (onChange)="updateViewSections(rowData.label, rowData.saveColumns, $event.checked)"/>
                     </td>
                     <td style="max-width: 220px; min-width: 220px; width: 220px; display: flex; justify-content: center; align-items: center; height: 100%;">
                         <button pButton icon="pi pi-upload" (click)="loadView(rowData.label);" [showDelay]="700" [pTooltip]="'Restore' | ecsTranslate" tooltipPosition="top" size="small" class="p-button-sm" style="height: 28px; margin-right: 10px;"></button>
@@ -63,9 +73,22 @@
             style="width: 400px;"
             maxlength="30"
             [(ngModel)]="newViewAlias"/>
+        @if (editingViewAlias === '') {
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <p-checkbox inputId="newviewcolumns" [(ngModel)]="saveColumns" [binary]="true"/>
+                <label for="newviewcolumns">{{ 'Save columns' | ecsTranslate }}</label>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <p-checkbox inputId="newviewfilters" [(ngModel)]="saveFilters" [binary]="true"/>
+                <label for="newviewfilters">{{ 'Save filters' | ecsTranslate }}</label>
+            </div>
+            @if (!saveColumns && !saveFilters) {
+                <small role="alert">{{ 'Select at least one section: columns or filters.' | ecsTranslate }}</small>
+            }
+        }
     </div>
     <ng-template pTemplate="footer" style="display: flex; justify-content: space-between; align-items: center;">
         <p-button (click)="viewEditorShow = false" [label]="'Cancel' | ecsTranslate" outlined="true" [style]="{'margin-top': '20px'}"></p-button>
-        <p-button (click)="createOrUpdateTableView()" [label]="(editingViewAlias !== '' ? 'Update' : 'Create') | ecsTranslate" [style]="{'margin-top': '20px'}"></p-button>
+        <p-button (click)="createOrUpdateTableView()" [disabled]="!saveColumns && !saveFilters" [label]="(editingViewAlias !== '' ? 'Update' : 'Create') | ecsTranslate" [style]="{'margin-top': '20px'}"></p-button>
     </ng-template>
 </p-dialog>

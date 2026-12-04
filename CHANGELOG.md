@@ -4,6 +4,8 @@
 
 **English · Planned release**
 
+- Frontend: show the selected view's full name in a tooltip and add column/filter scope icons with `views.showScopeIcons` (enabled by default), dimming excluded sections. Keep the view and refresh buttons aligned at the same height.
+- Frontend: allow saved views to include columns, filters or both, requiring at least one section. Partial views preserve the excluded section when restored; older views continue to restore both. Sorting and pagination are saved with filters.
 - Frontend: restore filled, theme-colored icons for active column filters in PrimeNG 19, including predefined and selection filters.
 - Backend: include the column-specific Excel date format (`ExportDateFormat`) in the table configuration.
 - Frontend: restore the saved column order, including columns that cannot be hidden. Required columns missing from older views remain visible, and frozen columns keep their side.
@@ -11,6 +13,8 @@
 
 **Español · Versión prevista**
 
+- Frontend: el botón de vistas muestra el nombre completo en un tooltip y muestra iconos de columnas y filtros configurables con `views.showScopeIcons` (activado por defecto), con los bloques excluidos atenuados. Los botones de vista y refresco mantienen la misma altura y alineación.
+- Frontend: las vistas pueden guardar columnas, filtros o ambos, con al menos un bloque seleccionado. Al restaurarlas se conserva el bloque excluido; las vistas antiguas siguen restaurando ambos. La ordenación y la paginación se guardan con los filtros.
 - Frontend: se recuperan los iconos rellenos y con el color del tema para los filtros de columna activos en PrimeNG 19, incluidos los predefinidos y el de selección.
 - Backend: se incluye el formato de fecha de Excel por columna (`ExportDateFormat`) en la configuración de la tabla.
 - Frontend: se respeta el orden guardado, incluidas las columnas que no se pueden ocultar. Las columnas obligatorias que falten en vistas antiguas siguen visibles y las congeladas conservan su lado.

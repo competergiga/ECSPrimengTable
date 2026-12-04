@@ -1375,6 +1375,8 @@ If views are enabled, users will see the following menu in the middle of the tab
 
 This menu shows the currently applied view:
 - **Current view text:** Displays the name of the currently applied view.  
+  - Hovering over the button shows the full view name in a tooltip, even when the text is truncated.
+  - Two icons appear before the name by default for columns (table icon) and filters (filter icon). Set `views.showScopeIcons: false` to hide them. Icons for excluded sections are dimmed. No scope icons or view-name tooltip are shown when no view is selected.
   - When no view is selected, a default placeholder text `"--- Select a view ---"` is shown.  
   - The default text can be customized using the appropriate option.  
   - Additional CSS classes can be applied to the button for further customization.
@@ -1389,6 +1391,8 @@ When the text of the menu is pressed, the following modal is shown:
 
 In the modal, users can manage table views and create new ones. For each view, the available options are:
 - **Load on startup**
+- **Save columns**: Saves column visibility, order and widths.
+- **Save filters**: Saves column filters, global search, sorting and pagination. In tree grids, this also includes expanded nodes and child pages.
 - **Apply the view**
 - **Update the view**
 - **Change the view alias**
@@ -1398,6 +1402,10 @@ Rules and limitations of views:
 - There can't be two views in the same table with the same alias.  
 - By default, a table can have up to 10 views (configurable if needed).  
 - **Load on startup**: If checked for a view, it will automatically apply the next time the table loads. Only one view can have this enabled at a time.
+- **Save columns** and **Save filters** are both checked by default when creating a view. You may save either section or both, but at least one must remain checked.
+- Loading or reapplying a filters-only view leaves the current columns unchanged. A columns-only view leaves the current filters, global search, sorting and pagination unchanged. The same rules apply to views loaded on startup.
+- The save action updates only the sections enabled for that view. In the views list, disabling a section removes its saved configuration without changing the other section. Enabling it again captures that section from the current grid.
+- Existing views without these options continue to restore both sections.
 
 <br><br>
 
@@ -4038,10 +4046,13 @@ Regardless of the storage type, configuration is done via the `views` object ins
   - **`TableViewSaveMode.DatabaseStorage`**: Saves the view state in a backend database. Requires extra backend/database setup but allows views to be shared across devices.
 - **`saveKey`** *(Default: `undefined`)*: A unique identifier for the table. Required if views are enabled.
 - **`selectViewButtonClass`** *(Default: `undefined`)*: A collection of custom CSS classes to apply to the button that opens the views menu. Multiple classes can be provided as a space-separated string.
+- **`showScopeIcons`** *(Default: `true`)*: Shows the column/filter scope icons before the selected view name. This frontend-only option does not affect the view-name tooltip or which sections a view saves.
 - **`urlGet`** *(Default: `undefined`)*: Backend endpoint for retrieving saved views (only used with `DatabaseStorage`).
 - **`urlSave`** *(Default: `undefined`)*: Backend endpoint for saving views (only used with `DatabaseStorage`).
 
 **Note:** `urlGet` and `urlSave` are ignored unless the `DatabaseStorage` mode is selected.
+
+The **Save columns** and **Save filters** checkboxes are available for all three storage strategies without additional configuration. Their choices are stored as `saveColumns` and `saveFilters` inside the serialized `viewData`, together with only the selected sections. Missing flags in older views are treated as `true`. Database storage continues to use the existing `ViewData` JSON field; no database schema or backend changes are required.
 
 The **view menu will only be displayed** if:
 - `saveMode` is not `None`.
@@ -4067,6 +4078,7 @@ export class Home {
     views: {
       saveMode: TableViewSaveMode.LocalStorage,
       saveKey: "TEST",
+      showScopeIcons: false, // Optional; hides icons that are shown by default
       // urlGet: "URL to get views", // Uncomment if using databaseStorage
       // urlSave: "URL to save views" // Uncomment if using databaseStorage
     }
@@ -5711,6 +5723,7 @@ Configuration options for **ECS PrimeNG table**. Includes settings for table act
 | `saveKey` | `views` | `string` | `undefined` | Key used to identify the table when saving and retrieving its views. Each table should have a unique key to avoid conflicts between tables. If `undefined`, the table will not save or load any views. |
 | `saveMode` | `views` | `TableViewSaveMode` | `TableViewSaveMode.None` | Determines how the table views are saved. Options: `None` (no saving), `SessionStorage` (cleared when tab closes), `LocalStorage` (persistent), or `DatabaseStorage` (saved via backend using `urlGet` and `urlSave`). |
 | `selectViewButtonClass` | `views` | `string` | `undefined` | A collection of custom CSS classes to apply to the button that opens the views menu. Multiple classes can be provided as a space-separated string. |
+| `showScopeIcons` | `views` | `boolean` | `true` | Shows column/filter scope icons before the selected view name. |
 | `urlGet` | `views` | `string` | `undefined` | Endpoint URL to fetch saved views from the database. Only used if `saveMode` is `TableViewSaveMode.DatabaseStorage`. The `saveKey` is sent to identify the correct table views. |
 | `urlSave` | `views` | `string` | `undefined` | Endpoint URL to save table views to the database. Only used if `saveMode` is `TableViewSaveMode.DatabaseStorage`. The `saveKey` is sent to identify the correct table views. |
 

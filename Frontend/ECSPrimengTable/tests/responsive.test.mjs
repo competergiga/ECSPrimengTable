@@ -113,7 +113,7 @@ test('manual column selection survives resizing; saved view takes precedence', (
   Object.assign(x.c.dt, { sortMultiple() {}, filters: {} });
   x.c.viewLoad('custom');
   window.innerWidth = 360; x.c.updateResponsiveViewport();
-  assert.deepEqual(x.c.tableOptions.columns.shown.map(c => c.field), ['required', 'desktop']);
+  assert.deepEqual(x.c.tableOptions.columns.shown.map(c => c.field), ['desktop', 'required']);
   x.close();
 });
 

@@ -1440,6 +1440,8 @@ Si las vistas están habilitadas, los usuarios verán el siguiente menú en el c
 
 Este menú muestra la vista aplicada actualmente:
 - **Current view text:** Muestra el nombre de la vista actualmente aplicada.  
+  - Al pasar el cursor sobre el botón, un tooltip muestra el nombre completo de la vista, aunque el texto aparezca recortado.
+  - Por defecto aparecen dos iconos delante del nombre: columnas (tabla) y filtros (embudo). Usa `views.showScopeIcons: false` para ocultarlos. Los iconos de los bloques excluidos se muestran atenuados. Si no hay una vista seleccionada, no aparecen estos iconos ni el tooltip con el nombre.
   - Cuando no se selecciona la vista, se muestra un texto por defecto `"--- Select a view ---"`.  
   - El texto predeterminado se puede personalizar utilizando la opción apropiada.  
   - Se pueden aplicar clases adicionales de CSS al botón para mayor personalización.
@@ -1454,6 +1456,8 @@ Cuando se presiona el texto del menú, se muestra el siguiente modal:
 
 En el modal, los usuarios pueden gestionar las vistas de la tabla y crear nuevas. Para cada vista, las opciones disponibles son:
 - **Load on startup**
+- **Guardar columnas**: Guarda la visibilidad, el orden y los anchos de las columnas.
+- **Guardar filtros**: Guarda los filtros de columna, la búsqueda global, la ordenación y la paginación. En tablas de árbol, también incluye los nodos expandidos y las páginas de hijos.
 - **Aplicar la vista**
 - **Actualizar la vista**
 - **Cambia la vista alias**
@@ -1463,6 +1467,10 @@ Reglas y limitaciones de las opiniones:
 - No puede haber dos puntos de vista en la misma tabla con el mismo alias.  
 - Por defecto, una tabla puede tener hasta 10 puntos de vista (configurable si es necesario).  
 - **Load on startup**: Si se comprueba para una vista, se aplicará automáticamente la próxima vez que se cargue la tabla. Sólo una vista puede tener esto habilitado en un momento.
+- **Guardar columnas** y **Guardar filtros** aparecen marcados por defecto al crear una vista. Se puede guardar un solo bloque o ambos, pero al menos uno debe permanecer marcado.
+- Cargar o volver a aplicar una vista de solo filtros no modifica las columnas actuales. Una vista de solo columnas no modifica los filtros, la búsqueda global, la ordenación ni la paginación actuales. Las mismas reglas se aplican al cargar vistas al inicio.
+- La acción de guardar actualiza únicamente los bloques habilitados para esa vista. En la lista de vistas, desmarcar un bloque elimina su configuración guardada sin cambiar el otro. Si se vuelve a marcar, se captura ese bloque del estado actual del grid.
+- Las vistas antiguas que no incluyen estas opciones siguen restaurando ambos bloques.
 
 <br><br>
 
@@ -4143,10 +4151,13 @@ Independientemente del tipo de almacenamiento, la configuración se realiza a tr
   - **`TableViewSaveMode.DatabaseStorage`**: Guarda el estado de vista en una base de datos de backend. Requiere configuración adicional de backend/database pero permite que las vistas se compartan entre dispositivos.
 - **`saveKey`** *(Default: `undefined`)*: Un identificador único para la tabla. Se requiere si las vistas están habilitadas.
 - **`selectViewButtonClass`** *(Default: `undefined`)*: Una colección de clases personalizadas de CSS para aplicar al botón que abre el menú de vistas. Se pueden proporcionar múltiples clases como una cadena separada del espacio.
+- **`showScopeIcons`** *(Por defecto: `true`)*: Muestra los iconos de columnas y filtros delante del nombre de la vista seleccionada. Esta opción exclusiva del frontend no afecta al tooltip con el nombre ni a los bloques que guarda la vista.
 - **`urlGet`** *(Default: `undefined`)*: Backend endpoint para recuperar vistas guardadas (sólo utilizado con `DatabaseStorage`).
 - **`urlSave`** *(Default: `undefined`)*: Punto final para guardar vistas (sólo utilizado con `DatabaseStorage`).
 
 **Nota:** `urlGet` y `urlSave` son ignorados a menos que se seleccione el modo `DatabaseStorage`.
+
+Las casillas **Guardar columnas** y **Guardar filtros** están disponibles en las tres estrategias de almacenamiento sin configuración adicional. Sus valores se guardan como `saveColumns` y `saveFilters` dentro de `viewData`, junto con los bloques seleccionados. Si las propiedades no existen en una vista antigua, se consideran `true`. El almacenamiento en base de datos sigue utilizando el campo JSON `ViewData` existente; no requiere cambios de esquema ni de backend.
 
 El menú **view sólo se mostrará** si:
 - `saveMode` no es `None`.
@@ -4172,6 +4183,7 @@ export class Home {
     views: {
       saveMode: TableViewSaveMode.LocalStorage,
       saveKey: "TEST",
+      showScopeIcons: false, // Opcional; oculta los iconos visibles por defecto
       // urlGet: "URL to get views", // Uncomment if using databaseStorage
       // urlSave: "URL to save views" // Uncomment if using databaseStorage
     }
@@ -5869,6 +5881,7 @@ Opciones de configuración para **ECS PrimeNG table**. Incluye configuraciones p
 | `saveKey` | `views` | `string` | `undefined` | Clave utilizada para identificar la tabla al guardar y recuperar sus puntos de vista. Cada tabla debe tener una clave única para evitar conflictos entre tablas. Si `undefined`, la tabla no guardará ni cargará ninguna vista. |
 | `saveMode` | `views` | `TableViewSaveMode` | `TableViewSaveMode.None` | Determina cómo se guardan las vistas de la tabla. Opciones: `None` (sin guardar), `SessionStorage` (aclarado cuando la pestaña cierra), `LocalStorage` (persistente), o `DatabaseStorage` (ahorrado a través de backend utilizando `urlGet` y `urlSave`). |
 | `selectViewButtonClass` | `views` | `string` | `undefined` | Una colección de clases personalizadas de CSS para aplicar al botón que abre el menú de vistas. Se pueden proporcionar múltiples clases como una cadena separada del espacio. |
+| `showScopeIcons` | `views` | `boolean` | `true` | Muestra los iconos de columnas y filtros delante del nombre de la vista seleccionada. |
 | `urlGet` | `views` | `string` | `undefined` | URL de Endpoint para obtener vistas guardadas de la base de datos. Sólo se utiliza si `saveMode` es `TableViewSaveMode.DatabaseStorage`. El `saveKey` se envía para identificar las opiniones correctas de la tabla. |
 | `urlSave` | `views` | `string` | `undefined` | URL de Endpoint para guardar las vistas de la tabla a la base de datos. Sólo se utiliza si `saveMode` es `TableViewSaveMode.DatabaseStorage`. El `saveKey` se envía para identificar las opiniones correctas de la tabla. |
 

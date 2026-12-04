@@ -6,7 +6,7 @@ import { HttpResponse } from '@angular/common/http';
 import { of, Subject, throwError } from 'rxjs';
 import {
   ECSPrimengTableI18nService, ECSPrimengTable, ECSPrimengTableStateService, createTableOptions, DataType,
-  TableViewSaveMode
+  TableViewSaveMode, ECSPrimengTableService
 } from '../dist/ecs-primeng-table/fesm2022/eternalcodestudio-primeng-table.mjs';
 
 test('optional select-all spans pages, preserves outside selections and emits only changed IDs', async () => {
@@ -70,7 +70,14 @@ function list(parent, { enabled = true, key = 'people', views = false, failedVie
   const savedViews = new Subject();
   const requests = [];
   const notifications = [];
+  const saves = [];
   const service = {
+    http: { handleHttpPostRequest: (_url, data) => {
+      saves.push(structuredClone(data));
+      return of(new HttpResponse({ body: {} }));
+    } },
+    viewsSaveToDatabase: ECSPrimengTableService.prototype.viewsSaveToDatabase,
+    viewGenerateData: ECSPrimengTableService.prototype.viewGenerateData,
     fetchTableConfiguration: () => configurations,
     orderColumnsWithFrozens: columns => columns,
     computeColumnWidths: () => '', computeTableWidth: () => '',
@@ -80,7 +87,7 @@ function list(parent, { enabled = true, key = 'people', views = false, failedVie
     },
     fetchTableViews: () => failedViews ? throwError(() => new Error('offline')) : savedViews,
     handleTableError: (...args) => notifications.push(args),
-    sortViews: () => {}, updateViewsMenuItems: () => []
+    sortViews: () => {}, updateViewsMenuItems: ECSPrimengTableService.prototype.updateViewsMenuItems
   };
   const component = runInInjectionContext(injector, () =>
     new ECSPrimengTable(service, { showToast: (...args) => notifications.push(args) }));
@@ -93,6 +100,7 @@ function list(parent, { enabled = true, key = 'people', views = false, failedVie
   let sorts = [];
   component.dt = {
     filters: {}, first: 0, rows: 10,
+    get columns() { return component.tableOptions.columns.shown; },
     get multiSortMeta() { return sorts; },
     set multiSortMeta(value) {
       sorts = value;
@@ -110,7 +118,7 @@ function list(parent, { enabled = true, key = 'people', views = false, failedVie
   const config = { columnsInfo: columns, allowedItemsPerPage: [10, 25], dateFormat: 'yyyy-MM-dd',
     dateTimezone: '+00:00', dateCulture: 'en-US', exportDateFormat: 'yyyy-MM-dd', maxViews: views ? 10 : 0 };
   return {
-    component, requests, savedViews, notifications,
+    component, requests, savedViews, notifications, saves,
     start() { component.ngOnInit(); configurations.next(new HttpResponse({ body: config })); },
     destroy() { component.ngOnDestroy(); injector.destroy(); },
     resetResponse() { configurations.next(new HttpResponse({ body: config })); }
@@ -340,6 +348,121 @@ test('startup saved view still loads when automatic persistence is disabled, wit
   assert.equal(a.requests[0].pageSize, 25);
   assert.equal(a.requests[0].globalFilter, 'saved search');
   assert.equal(a.requests[0].filter.name[0].value, 'saved');
+  a.destroy(); parent.destroy();
+});
+
+test('filter-only views restore query state without touching column order, visibility or widths', () => {
+  const parent = scope(); const a = list(parent); a.start(); const c = a.component;
+  const shown = [c.columns[2], c.columns[0]];
+  c.tableOptions.columns.shown = shown;
+  c.dt.tableWidthState = '900px'; c.dt.columnWidthsState = '300,600';
+  c.tableViewsList = [{ viewAlias: 'filters', viewData: {
+    saveColumns: false, saveFilters: true, filters: { status: [{ value: [0], matchMode: 'in' }] },
+    globalSearchText: 'saved', multiSortMeta: [{ field: 'name', order: -1 }],
+    currentPage: 2, currentRowsPerPage: 25
+  } }];
+  a.requests.length = 0;
+  c.viewLoad('filters');
+  assert.equal(c.tableOptions.columns.shown, shown);
+  assert.equal(c.columnSelectionCustomized, false);
+  assert.equal(c.dt.tableWidthState, '900px');
+  assert.equal(c.dt.columnWidthsState, '300,600');
+  assert.equal(a.requests.length, 1);
+  assert.equal(a.requests[0].page, 2);
+  assert.equal(a.requests[0].pageSize, 25);
+  assert.equal(a.requests[0].globalFilter, 'saved');
+  assert.deepEqual(a.requests[0].sort, [{ field: 'name', order: -1 }]);
+  assert.deepEqual(c.predefinedFiltersSelectedValuesCollection.statuses, [{ value: 0, name: 'Zero' }]);
+  a.destroy(); parent.destroy();
+});
+
+test('column-only views leave filters, search, sorting and pagination untouched', () => {
+  const parent = scope(); const a = list(parent); a.start(); const c = a.component;
+  const filters = { name: [{ value: 'current', matchMode: 'contains' }] };
+  const sorts = [{ field: 'name', order: -1 }];
+  c.restoreGlobalSearch('current search');
+  c.dt.filters = filters; c.dt.multiSortMeta = sorts;
+  c.currentPage = 2; c.currentRowsPerPage = 25;
+  c.tableLazyLoadEventInformation = { first: 50, rows: 25, filters, multiSortMeta: sorts };
+  c.tableViewsList = [{ viewAlias: 'columns', viewData: {
+    saveColumns: true, saveFilters: false, columnsShown: [{ field: 'status' }, { field: 'name' }],
+    columnsWidth: '200,400', tableWidth: '600px'
+  } }];
+  a.requests.length = 0;
+  c.viewLoad('columns');
+  assert.deepEqual(c.tableOptions.columns.shown.map(col => col.field), ['status', 'name']);
+  assert.equal(c.dt.tableWidthState, '600px');
+  assert.equal(c.dt.columnWidthsState, '200,400');
+  assert.equal(c.dt.filters, filters);
+  assert.equal(c.dt.multiSortMeta, sorts);
+  assert.equal(a.requests.length, 1);
+  assert.equal(a.requests[0].page, 2);
+  assert.equal(a.requests[0].pageSize, 25);
+  assert.equal(a.requests[0].globalFilter, 'current search');
+  assert.deepEqual(a.requests[0].filter, filters);
+  assert.deepEqual(a.requests[0].sort, sorts);
+  a.destroy(); parent.destroy();
+});
+
+test('creating and updating partial views persist only their selected sections through the database payload', () => {
+  for (const [saveColumns, saveFilters] of [[true, false], [false, true], [true, true]]) {
+    const parent = scope(); const a = list(parent, { views: true }); a.start();
+    a.savedViews.next(new HttpResponse({ body: [] }));
+    const c = a.component;
+    c.dt.filters = { name: [{ value: 'saved', matchMode: 'contains' }] };
+    c.viewCreate('partial', saveColumns, saveFilters);
+    let data = JSON.parse(a.saves.at(-1).views[0].viewData);
+    assert.equal(data.saveColumns, saveColumns);
+    assert.equal(data.saveFilters, saveFilters);
+    assert.equal('columnsShown' in data, saveColumns);
+    assert.equal('tableWidth' in data, saveColumns);
+    assert.equal('filters' in data, saveFilters);
+    assert.equal('currentPage' in data, saveFilters);
+    c.dt.filters.name[0].value = 'updated';
+    c.viewUpdateData('partial');
+    data = JSON.parse(a.saves.at(-1).views[0].viewData);
+    assert.equal('columnsShown' in data, saveColumns);
+    assert.equal('filters' in data, saveFilters);
+    if (saveFilters) assert.equal(data.filters.name[0].value, 'updated');
+    a.destroy(); parent.destroy();
+  }
+});
+
+test('section switches preserve saved content, capture newly enabled sections and reject empty views', () => {
+  const parent = scope(); const a = list(parent, { views: true }); a.start();
+  a.savedViews.next(new HttpResponse({ body: [] }));
+  const c = a.component;
+  c.dt.filters = { name: [{ value: 'saved', matchMode: 'contains' }] };
+  c.viewCreate('partial', false, true);
+  c.dt.filters.name[0].value = 'current';
+  c.tableOptions.columns.shown = [c.columns[0]];
+  c.viewUpdateSections({ viewAlias: 'partial', saveColumns: true, saveFilters: true });
+  assert.equal(c.tableViewsList[0].viewData.filters.name[0].value, 'saved');
+  assert.deepEqual(c.tableViewsList[0].viewData.columnsShown.map(col => col.field), ['name']);
+  c.viewUpdateSections({ viewAlias: 'partial', saveColumns: true, saveFilters: false });
+  assert.equal('filters' in c.tableViewsList[0].viewData, false);
+  const saves = a.saves.length;
+  c.viewCreate('empty', false, false);
+  c.viewUpdateSections({ viewAlias: 'partial', saveColumns: false, saveFilters: false });
+  assert.equal(a.saves.length, saves);
+  assert.equal(c.tableViewsList.length, 1);
+  assert.equal(a.notifications.at(-1)[0], 'error');
+  a.destroy(); parent.destroy();
+});
+
+test('filter-only startup views keep default columns and load a single correctly paged request', () => {
+  const parent = scope(); const a = list(parent, { enabled: false, views: true }); a.start();
+  const shown = a.component.tableOptions.columns.shown;
+  a.savedViews.next(new HttpResponse({ body: [{
+    viewAlias: 'startup', lastActive: true, viewData: JSON.stringify({
+      saveColumns: false, saveFilters: true, filters: {}, multiSortMeta: [],
+      globalSearchText: 'startup', currentPage: 1, currentRowsPerPage: 25
+    })
+  }] }));
+  assert.equal(a.component.tableOptions.columns.shown, shown);
+  assert.equal(a.requests.length, 1);
+  assert.equal(a.requests[0].page, 1);
+  assert.equal(a.requests[0].globalFilter, 'startup');
   a.destroy(); parent.destroy();
 });
 
