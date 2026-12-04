@@ -71,6 +71,34 @@ try {
  await page.locator('th#email-header').waitFor();
  assert.equal(await hamburger.count(), 0);
  assert.equal(await page.getByRole('button', { name: 'Row actions', exact: true }).count(), 0);
+ const usernameFilter = page.locator('th#username-header .p-datatable-column-filter-button');
+ const activeUsernameIcon = usernameFilter.locator('.pi-filter-fill.ecs-column-filter-active');
+ assert.equal(await usernameFilter.locator('.pi-filter').count(), 1);
+ await usernameFilter.click();
+ await page.getByRole('dialog').getByRole('textbox').fill('Ana');
+ await page.getByRole('button', { name: 'Apply', exact: true }).click();
+ await activeUsernameIcon.waitFor();
+ const colors = await usernameFilter.evaluate(button => ({
+   active: getComputedStyle(button.querySelector('i')).color,
+   inactive: getComputedStyle(button).color
+ }));
+ assert.notEqual(colors.active, colors.inactive, 'Active filter must use a distinct theme color');
+ await usernameFilter.click();
+ await page.getByRole('button', { name: 'Clear', exact: true }).click();
+ await activeUsernameIcon.waitFor({ state: 'hidden' });
+ assert.equal(await usernameFilter.locator('.pi-filter').count(), 1);
+
+ const selectorFilter = page.locator('th#rowSelector-header .p-datatable-column-filter-button');
+ await selectorFilter.click();
+ const selectorCheckbox = page.getByRole('dialog').getByRole('checkbox');
+ await selectorCheckbox.click();
+ await selectorCheckbox.click();
+ await page.getByRole('button', { name: 'Apply', exact: true }).click();
+ await selectorFilter.locator('.pi-filter-fill.ecs-column-filter-active').waitFor();
+ await selectorFilter.click();
+ await page.getByRole('button', { name: 'Clear', exact: true }).click();
+ await selectorFilter.locator('.pi-filter-fill').waitFor({ state: 'hidden' });
+ await page.keyboard.press('Escape');
  await page.setViewportSize({ width: 390, height: 844 });
  await hamburger.click();
  await page.getByRole('menuitem', { name: 'Modify columns', exact: true }).click();

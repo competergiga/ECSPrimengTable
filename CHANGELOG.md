@@ -4,12 +4,14 @@
 
 **English · Planned release**
 
+- Frontend: restore filled, theme-colored icons for active column filters in PrimeNG 19, including predefined and selection filters.
 - Backend: include the column-specific Excel date format (`ExportDateFormat`) in the table configuration.
 - Frontend: restore the saved column order, including columns that cannot be hidden. Required columns missing from older views remain visible, and frozen columns keep their side.
 - Frontend: add the optional `showDataLoadTime` setting to show the duration of the last successful load next to the record count in regular and tree grids. It is disabled by default. The demo uses this option in place of the timer in its navigation bar.
 
 **Español · Versión prevista**
 
+- Frontend: se recuperan los iconos rellenos y con el color del tema para los filtros de columna activos en PrimeNG 19, incluidos los predefinidos y el de selección.
 - Backend: se incluye el formato de fecha de Excel por columna (`ExportDateFormat`) en la configuración de la tabla.
 - Frontend: se respeta el orden guardado, incluidas las columnas que no se pueden ocultar. Las columnas obligatorias que falten en vistas antiguas siguen visibles y las congeladas conservan su lado.
 - Frontend: la opción `showDataLoadTime` muestra cuánto tardó la última carga correcta junto al contador de registros en tablas normales y de árbol. Está desactivada por defecto. La demo usa esta opción en lugar del indicador de la barra de navegación.

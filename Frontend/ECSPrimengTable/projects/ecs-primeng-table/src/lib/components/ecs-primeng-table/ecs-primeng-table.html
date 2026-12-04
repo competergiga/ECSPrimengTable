@@ -79,7 +79,11 @@
                                 (onChange)="toggleAllMatchingRows($event.checked)"/>
                         }
                         {{ (tableOptions.rows?.checkboxSelector?.header ?? '') | ecsTranslate }}
-                        <p-columnFilter type="boolean" field="selector" display="menu" [showButtons]="false"/>
+                        <p-columnFilter type="boolean" field="selector" display="menu" [showButtons]="false">
+                            <ng-template #filtericon let-hasFilter="hasFilter">
+                                <i class="pi" [ngClass]="hasFilter ? 'pi-filter-fill ecs-column-filter-active' : 'pi-filter'" aria-hidden="true"></i>
+                            </ng-template>
+                        </p-columnFilter>
                     </div>
             </th>
         </ng-template>
@@ -276,12 +280,19 @@
                                 }
                                 @if(col.canBeFiltered){
                                     @if (!col.filterPredefinedValuesName || col.filterPredefinedValuesName.length === 0) {
-                                        <p-columnFilter [type]="getDataTypeAsText(col.dataType)" [field]="col.field" display="menu" [showButtons]="false"/>
+                                        <p-columnFilter [type]="getDataTypeAsText(col.dataType)" [field]="col.field" display="menu" [showButtons]="false">
+                                            <ng-template #filtericon let-hasFilter="hasFilter">
+                                                <i class="pi" [ngClass]="hasFilter ? 'pi-filter-fill ecs-column-filter-active' : 'pi-filter'" aria-hidden="true"></i>
+                                            </ng-template>
+                                        </p-columnFilter>
                                     } @else {
                                         <p-columnFilter
                                             [type]="getDataTypeAsText(col.dataType)" [field]="col.field" display="menu"
                                             [showButtons]="false" matchMode="in" operator="or" [showMatchModes]="false"
                                             [showOperator]="false" [showAddButton]="false" [showClearButton]="false" [showApplyButton]="false">
+                                            <ng-template #filtericon let-hasFilter="hasFilter">
+                                                <i class="pi" [ngClass]="hasFilter ? 'pi-filter-fill ecs-column-filter-active' : 'pi-filter'" aria-hidden="true"></i>
+                                            </ng-template>
                                             <ng-template #filter>
                                                 <p-multiSelect
                                                     [style]="{ minWidth: '400px' }" [(ngModel)]="predefinedFiltersSelectedValuesCollection[col.filterPredefinedValuesName]"
