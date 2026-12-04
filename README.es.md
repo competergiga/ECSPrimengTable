@@ -2662,6 +2662,67 @@ Si el filtrado está habilitado en una columna donde se ha configurado un filtro
 
 
 
+<a id="forcing-predefined-filters-to-reload-after-editing-in-a-modal"></a>
+##### Forzar la recarga de filtros predefinidos tras editar en un modal
+
+Supongamos que un grid carga sus listas de filtros predefinidos al entrar en la ventana. Al editar una fila, se abre un modal que también permite añadir una nueva situación laboral. Después de guardar y cerrar el modal, esa situación no aparece en el desplegable del filtro porque la ventana no se ha vuelto a crear y conserva la lista original en memoria. Una celda que utilice esa lista predefinida también puede dejar de mostrar el nuevo valor con su representación esperada.
+
+**Vuelve a consultar el catálogo desde el componente padre cuando el modal confirme que se ha guardado correctamente y sustituye las listas correspondientes en `tableOptions.predefinedFilters`.** El grid recibe estas listas de tu aplicación; no sabe qué endpoint debe consultar para recargarlas. Llamar únicamente a `updateData()` actualiza las filas, no los catálogos de filtros predefinidos.
+
+Por ejemplo, adapta la carga de situaciones laborales del [componente de la demo](Frontend/ECSPrimengTable/src/app/pages/home/home.ts) de la siguiente manera. Este código va dentro del componente que contiene el grid y utiliza sus elementos existentes: `tableOptions`, `dt` (`@ViewChild(ECSPrimengTable)`), `sharedService`, `IEmploymentStatus` e `IPredefinedFilter`:
+
+```ts
+private reloadPredefinedFilters(): void {
+  this.sharedService.handleHttpResponse(
+    this.sharedService.handleHttpGetRequest<IEmploymentStatus[]>(
+      'Test/GetEmploymentStatus'
+    )
+  ).subscribe({
+    next: (data: IEmploymentStatus[]) => {
+      const options: IPredefinedFilter[] = data.map(item => ({
+        value: item.statusName,
+        name: item.statusName,
+        displayTag: true,
+        tagStyle: {
+          background: `rgb(${item.colorR}, ${item.colorG}, ${item.colorB})`
+        }
+      }));
+
+      this.tableOptions.predefinedFilters = {
+        ...this.tableOptions.predefinedFilters,
+        employmentStatusPredefinedFilter: options,
+        employmentStatusPredefinedFilterList: options
+      };
+
+      this.dt.updateData();
+    },
+    error: err => {
+      this.sharedService.dataFecthError(
+        'ERROR RELOADING PREDEFINED FILTERS', err
+      );
+    }
+  });
+}
+
+onEditModalClosed(saved: boolean): void {
+  if (saved) {
+    this.reloadPredefinedFilters();
+  }
+}
+```
+
+Conecta `onEditModalClosed` con el evento de cierre de tu modal, adaptando `saved` al resultado que devuelva su implementación. Ejecuta la carga solo cuando el backend haya guardado los cambios correctamente; si se cancela el modal, no hace falta recargar. El mismo método también puede utilizarse para el arranque diferido inicial.
+
+- Sustituye las listas en lugar de añadir elementos con `push()`, ya que eso duplicaría las opciones en cada recarga. Expandir el diccionario existente conserva las demás listas predefinidas.
+- Mantén cada clave del diccionario igual al `filterPredefinedValuesName` de su columna y el `value` de cada opción igual al valor correspondiente de la celda. En este ejemplo, las dos columnas utilizan claves distintas aunque compartan el mismo catálogo.
+- Llama a `updateData()` **después** de asignar las nuevas listas si también han cambiado las filas. No pases `true`: la actualización por defecto conserva los filtros y la paginación actuales en lugar de reiniciar la vista de la tabla.
+- Si solo ha cambiado el catálogo, basta con actualizar `tableOptions.predefinedFilters`; refrescar las filas es opcional. No necesitas recargar la ventana ni volver a crear el grid.
+- `reloadPredefinedFilters()` es un método de la aplicación en este ejemplo, no una API incorporada en el grid.
+
+<br><br>
+
+
+
 <a id="plain-text"></a>
 ##### Texto sin formato
 Para mostrar un elemento como texto plano en un filtro predefinido, es necesario definir en cada entrada `IPredefinedFilter` por lo menos estas propiedades:

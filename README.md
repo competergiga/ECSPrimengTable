@@ -2607,6 +2607,66 @@ If filtering is enabled in a column where a predefined filter has been configure
 
 
 
+##### Forcing predefined filters to reload after editing in a modal
+
+Suppose a grid loads its predefined filter lists when the page opens. Editing a row opens a modal that also lets the user add a new employment status. After saving and closing the modal, that status is missing from the filter dropdown because the page was not recreated and its original list is still in memory. A cell using that predefined list may also fail to display the new value with its expected representation.
+
+**Reload the catalog in the parent component after the modal confirms a successful save, then replace the corresponding lists in `tableOptions.predefinedFilters`.** The grid receives these lists from your application; it does not know which endpoint to call to reload them. Calling `updateData()` alone refreshes the rows, not the predefined filter catalogs.
+
+For example, adapt the employment status loader in [the demo component](Frontend/ECSPrimengTable/src/app/pages/home/home.ts) as follows. This code belongs inside the component that owns the grid and uses its existing `tableOptions`, `dt` (`@ViewChild(ECSPrimengTable)`), `sharedService`, `IEmploymentStatus` and `IPredefinedFilter`:
+
+```ts
+private reloadPredefinedFilters(): void {
+  this.sharedService.handleHttpResponse(
+    this.sharedService.handleHttpGetRequest<IEmploymentStatus[]>(
+      'Test/GetEmploymentStatus'
+    )
+  ).subscribe({
+    next: (data: IEmploymentStatus[]) => {
+      const options: IPredefinedFilter[] = data.map(item => ({
+        value: item.statusName,
+        name: item.statusName,
+        displayTag: true,
+        tagStyle: {
+          background: `rgb(${item.colorR}, ${item.colorG}, ${item.colorB})`
+        }
+      }));
+
+      this.tableOptions.predefinedFilters = {
+        ...this.tableOptions.predefinedFilters,
+        employmentStatusPredefinedFilter: options,
+        employmentStatusPredefinedFilterList: options
+      };
+
+      this.dt.updateData();
+    },
+    error: err => {
+      this.sharedService.dataFecthError(
+        'ERROR RELOADING PREDEFINED FILTERS', err
+      );
+    }
+  });
+}
+
+onEditModalClosed(saved: boolean): void {
+  if (saved) {
+    this.reloadPredefinedFilters();
+  }
+}
+```
+
+Connect `onEditModalClosed` to your modal's close event, adapting `saved` to the result returned by your modal implementation. Call the loader only after the backend has successfully saved the changes; cancelling the modal does not require reloading. The same loader can also be used for the initial deferred startup.
+
+- Replace the lists instead of appending with `push()`, which would duplicate options on each reload. Spreading the existing dictionary preserves unrelated predefined lists.
+- Keep each dictionary key identical to the column's `filterPredefinedValuesName`, and each option's `value` identical to the corresponding cell value. In this example, the two columns use separate keys even though they share the same catalog.
+- Call `updateData()` **after** assigning the new lists if the rows also changed. Do not pass `true`: the default refresh preserves the current filters and pagination instead of resetting the table view.
+- If only the catalog changed, updating `tableOptions.predefinedFilters` is enough; the row refresh is optional. No page reload or grid recreation is needed.
+- `reloadPredefinedFilters()` is an application method in this example, not a built-in grid API.
+
+<br><br>
+
+
+
 ##### Plain text
 To display an element as plain text in a predefined filter, you need to define in each `IPredefinedFilter` entry at least these properties:
 - **`value`**: Must match the underlying value of the cell, so that the table can map it properly.
