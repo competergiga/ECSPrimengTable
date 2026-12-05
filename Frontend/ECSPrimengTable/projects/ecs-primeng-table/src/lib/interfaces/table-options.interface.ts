@@ -574,6 +574,12 @@ export interface ITableOptions {
         selectViewButtonClass?: string;
 
         /**
+         * Shows column/filter scope icons before the selected view name.
+         * @default true
+         */
+        showScopeIcons?: boolean;
+
+        /**
          * CSS classes to apply to the button used to reapply a view.
          * Multiple classes can be provided as a space-separated string.
          * 
@@ -753,6 +759,7 @@ export const DEFAULT_TABLE_OPTIONS: ITableOptions = {
         urlGet: undefined,
         urlSave: undefined,
         selectViewButtonClass: undefined,
+        showScopeIcons: true,
         reloadViewButtonClass: undefined,
         reloadViewButtonIcon: "pi pi-refresh",
         noViewSelectedText: "--- Select a view ---"

@@ -8,30 +8,33 @@ import { IColumnMetadata } from "./columns-metadata.interface";
  * Includes information about displayed columns, widths, sorting, filtering, and pagination.
  */
 export interface ITableViewData {
+    /** Missing flags in older views mean that both sections are saved. */
+    saveColumns?: boolean;
+    saveFilters?: boolean;
     treeExpandedKeys?: (string | number)[];
     treeChildPages?: Record<string, number>;
     
     /** Array of columns currently visible in the table. */
-    columnsShown: IColumnMetadata[];
+    columnsShown?: IColumnMetadata[];
 
     /** The total width of the table in pixels. */
-    tableWidth: any;
+    tableWidth?: any;
 
     /** Widths of individual columns as a formatted string (in pixels). */
-    columnsWidth: string;
+    columnsWidth?: string;
 
     /** Sorting metadata for multiple columns, if applicable. */
-    multiSortMeta: SortMeta[] | null | undefined;
+    multiSortMeta?: SortMeta[] | null;
 
     /** Current filter settings applied to the table. */
-    filters: any;
+    filters?: any;
 
     /** Text used for global search across all columns, if any. */
-    globalSearchText: string | null;
+    globalSearchText?: string | null;
 
     /** The current page number. */
-    currentPage: number;
+    currentPage?: number;
 
     /** The number of rows displayed per page. */
-    currentRowsPerPage: number;
+    currentRowsPerPage?: number;
 }

@@ -182,7 +182,9 @@ export class ECSPrimengTableService {
   updateViewsMenuItems(tableSaveViewList: ITableView[]): MenuItem[]{
         return tableSaveViewList.map(item => ({
             label: item.viewAlias,
-            lastActive: item.lastActive
+            lastActive: item.lastActive,
+            saveColumns: item.viewData.saveColumns !== false,
+            saveFilters: item.viewData.saveFilters !== false
         }));
     }
   viewsSaveToDatabase(tableSaveViewList: ITableView[], setListEndpoint: string, tableViewSaveKey: string): Observable<HttpResponse<any>>{

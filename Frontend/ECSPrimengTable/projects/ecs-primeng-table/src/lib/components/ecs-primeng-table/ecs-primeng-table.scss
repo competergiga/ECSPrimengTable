@@ -16,6 +16,10 @@
 
 
 /* Column filter open button */
+.ecs-column-filter-active {
+  color: var(--p-primary-color);
+}
+
 .p-datatable-column-filter-button.p-button-icon-only.p-button-rounded {
   height: var(--p-icon-size) !important;
   width: var(--p-icon-size) !important;
@@ -32,6 +36,10 @@
   width: 200px;
 }
 
+.ecs-views-button-group .p-buttongroup > p-button {
+  display: flex;
+}
+
 .viewButton .p-button {
   width: 100%;
   justify-content: center;
@@ -39,12 +47,15 @@
 
 .viewButton .p-button-label {
   display: block;
+  min-width: 0;
   width: 100%;
   overflow: hidden;         
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: center;
 }
+.viewButton .ecs-view-scope-icon { flex: 0 0 auto; }
+.viewButton .ecs-view-scope-inactive { opacity: 0.35; }
 .ecs-compact-header { gap: 0.5rem; min-width: 0; }
 .ecs-header-menu-trigger { margin-left: auto; flex: 0 0 auto; }
 .ecs-responsive-trigger { min-width: 44px; min-height: 44px; }

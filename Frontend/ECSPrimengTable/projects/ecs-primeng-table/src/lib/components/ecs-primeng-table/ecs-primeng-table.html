@@ -79,7 +79,11 @@
                                 (onChange)="toggleAllMatchingRows($event.checked)"/>
                         }
                         {{ (tableOptions.rows?.checkboxSelector?.header ?? '') | ecsTranslate }}
-                        <p-columnFilter type="boolean" field="selector" display="menu" [showButtons]="false"/>
+                        <p-columnFilter type="boolean" field="selector" display="menu" [showButtons]="false">
+                            <ng-template #filtericon let-hasFilter="hasFilter">
+                                <i class="pi" [ngClass]="hasFilter ? 'pi-filter-fill ecs-column-filter-active' : 'pi-filter'" aria-hidden="true"></i>
+                            </ng-template>
+                        </p-columnFilter>
                     </div>
             </th>
         </ng-template>
@@ -159,12 +163,25 @@
                 <!--TABLE VIEWS-->
                 @if(tableViewsEnabled()){
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <p-buttongroup>
+                        <p-buttongroup class="ecs-views-button-group">
                             <p-button (click)="viewsModalShow=true;"
+                                [pTooltip]="tableViewCurrentSelectedAlias || ''" [tooltipDisabled]="!tableViewCurrentSelectedAlias"
+                                [showDelay]="700" tooltipPosition="top"
                                 [label]="tableViewCurrentSelectedAlias 
                                     ? tableViewCurrentSelectedAlias 
                                     : ((tableOptions.views?.noViewSelectedText || '--- Select a view ---') | ecsTranslate)"
-                                [class]="'viewButton' + (tableOptions.views?.selectViewButtonClass ? ' ' + tableOptions.views!.selectViewButtonClass : '')"/>
+                                [class]="'viewButton' + (tableOptions.views?.selectViewButtonClass ? ' ' + tableOptions.views!.selectViewButtonClass : '')">
+                                <ng-template #icon>
+                                    @if (tableOptions.views?.showScopeIcons && selectedTableView; as view) {
+                                        <i class="pi pi-table ecs-view-scope-icon" role="img"
+                                            [class.ecs-view-scope-inactive]="view.viewData.saveColumns === false"
+                                            [attr.aria-label]="(view.viewData.saveColumns !== false ? 'Applies columns' : 'Does not apply columns') | ecsTranslate"></i>
+                                        <i class="pi pi-filter ecs-view-scope-icon" role="img"
+                                            [class.ecs-view-scope-inactive]="view.viewData.saveFilters === false"
+                                            [attr.aria-label]="(view.viewData.saveFilters !== false ? 'Applies filters' : 'Does not apply filters') | ecsTranslate"></i>
+                                    }
+                                </ng-template>
+                            </p-button>
                             <p-button (click)="viewLoad(tableViewCurrentSelectedAlias!)"  [disabled]="!tableViewCurrentSelectedAlias" [pTooltip]="'Apply view again' | ecsTranslate" [showDelay]="700" tooltipPosition="top"
                                 [icon]="tableOptions.views?.reloadViewButtonIcon || 'pi pi-refresh'"
                                 [class]="tableOptions.views?.reloadViewButtonClass || ''"/>
@@ -276,12 +293,19 @@
                                 }
                                 @if(col.canBeFiltered){
                                     @if (!col.filterPredefinedValuesName || col.filterPredefinedValuesName.length === 0) {
-                                        <p-columnFilter [type]="getDataTypeAsText(col.dataType)" [field]="col.field" display="menu" [showButtons]="false"/>
+                                        <p-columnFilter [type]="getDataTypeAsText(col.dataType)" [field]="col.field" display="menu" [showButtons]="false">
+                                            <ng-template #filtericon let-hasFilter="hasFilter">
+                                                <i class="pi" [ngClass]="hasFilter ? 'pi-filter-fill ecs-column-filter-active' : 'pi-filter'" aria-hidden="true"></i>
+                                            </ng-template>
+                                        </p-columnFilter>
                                     } @else {
                                         <p-columnFilter
                                             [type]="getDataTypeAsText(col.dataType)" [field]="col.field" display="menu"
                                             [showButtons]="false" matchMode="in" operator="or" [showMatchModes]="false"
                                             [showOperator]="false" [showAddButton]="false" [showClearButton]="false" [showApplyButton]="false">
+                                            <ng-template #filtericon let-hasFilter="hasFilter">
+                                                <i class="pi" [ngClass]="hasFilter ? 'pi-filter-fill ecs-column-filter-active' : 'pi-filter'" aria-hidden="true"></i>
+                                            </ng-template>
                                             <ng-template #filter>
                                                 <p-multiSelect
                                                     [style]="{ minWidth: '400px' }" [(ngModel)]="predefinedFiltersSelectedValuesCollection[col.filterPredefinedValuesName]"
@@ -405,7 +429,7 @@
 <ecs-column-selector [visible]="showColumnSelector" [columnModalData]="columnModalData" [filteredColumnData]="filteredColumnData" [orderByHeader]="tableOptions.columns?.selectorOrderByColumnName === true" (visibleChange)="showColumnSelector=false" (applyChanges)="applyColumnModalChanges($event)"/>
 <ecs-export-excel [visible]="showExportModal" [rowCheckboxSelectorActive]="tableOptions.rows?.checkboxSelector?.enabled ?? false" [excelReportTitle]="excelReportTitle" [allowTitleUserEdit]="tableOptions.excelReport?.titleAllowUserEdit ?? false" (visibleChange)="showExportModal=false" (exportToExcel)="generateExcelReport($event)"/>
 <ecs-views-management [visible]="viewsModalShow" [tableViews_menuItems]="tableViews_menuItems" 
-    (onViewSelect)="viewLoad($event)" (onViewCreate)="viewCreate($event)" (onViewDelete)="viewDelete($event)" (onViewEditAlias)="viewEditAlias($event)" (onViewUpdateData)="viewUpdateData($event)" (onViewUpdateActiveStartup)="viewUpdateActiveStartup($event)"
+    (onViewSelect)="viewLoad($event)" (onViewCreate)="viewCreate($event.viewAlias, $event.saveColumns, $event.saveFilters)" (onViewUpdateSections)="viewUpdateSections($event)" (onViewDelete)="viewDelete($event)" (onViewEditAlias)="viewEditAlias($event)" (onViewUpdateData)="viewUpdateData($event)" (onViewUpdateActiveStartup)="viewUpdateActiveStartup($event)"
     (visibleChange)="viewsModalShow=false"/>
 <!-- Body-level overlays avoid clipping inside scrollable and frozen table cells. -->
 <p-menu #responsiveHeaderMenu [model]="headerMenuItems" [popup]="true" appendTo="body" styleClass="ecs-responsive-menu"/>

@@ -104,6 +104,9 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
   @Output() onDataEndUpdate = new EventEmitter<void>();
   viewsModalShow:boolean = false;
   tableViewCurrentSelectedAlias: string | null = null;
+  get selectedTableView(): ITableView | undefined {
+    return this.tableViewsList.find(view => view.viewAlias === this.tableViewCurrentSelectedAlias);
+  }
   tableViewsFirstFetchDone: boolean = false;
   excelReportTitle: string = "";
   showExportModal: boolean = false;
@@ -647,49 +650,62 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
       this.notification.showToast("error", this.i18n.text("VIEW TO LOAD DOESN'T EXIST"), this.i18n.text("The view to load doesn't exist"));
       return;
     }
-    this.columnSelectionCustomized = true;
-    let viewData: ITableViewData = viewToLoad.viewData;
-    this.treeState?.restore(viewData.treeExpandedKeys, viewData.treeChildPages);
-    this.treeStateRestored = !!this.treeState;
-    const savedColumns = viewData.columnsShown
-      .map(data => this.columns.find(col => col.field === data.field))
-      .filter((col): col is IColumnMetadata => col !== undefined);
-    const savedFields = new Set(savedColumns.map(col => col.field));
-    const missingRequiredColumns = this.columnsCantBeHidden.filter(col => !savedFields.has(col.field));
-    this.columnsSelected = savedColumns.filter(col => col.canBeHidden);
-    this.tableOptions.columns!.shown = this.tableService.orderColumnsWithFrozens([
-      ...savedColumns,
-      ...missingRequiredColumns
-    ]);
-    this.currentPage = viewData.currentPage;
-    this.currentRowsPerPage = viewData.currentRowsPerPage;
-    this.restoreGlobalSearch(viewData.globalSearchText);
+    const viewData = viewToLoad.viewData;
+    const saveColumns = viewData.saveColumns !== false;
+    const saveFilters = viewData.saveFilters !== false;
+    if (!this.validateViewSections(saveColumns, saveFilters)) return;
+    if (saveColumns) {
+      this.columnSelectionCustomized = true;
+      const savedColumns = (viewData.columnsShown ?? [])
+        .map(data => this.columns.find(col => col.field === data.field))
+        .filter((col): col is IColumnMetadata => col !== undefined);
+      const savedFields = new Set(savedColumns.map(col => col.field));
+      const missingRequiredColumns = this.columnsCantBeHidden.filter(col => !savedFields.has(col.field));
+      this.columnsSelected = savedColumns.filter(col => col.canBeHidden);
+      this.tableOptions.columns!.shown = this.tableService.orderColumnsWithFrozens([
+        ...savedColumns,
+        ...missingRequiredColumns
+      ]);
+      this.dt.tableWidthState = viewData.tableWidth;
+      this.dt.columnWidthsState = viewData.columnsWidth;
+    }
+    if (saveFilters) {
+      this.currentPage = viewData.currentPage ?? 0;
+      this.currentRowsPerPage = viewData.currentRowsPerPage ?? this.currentRowsPerPage;
+      this.restoreGlobalSearch(viewData.globalSearchText ?? null);
+      this.treeState?.restore(viewData.treeExpandedKeys, viewData.treeChildPages);
+      this.treeStateRestored = !!this.treeState;
+    }
+    // PrimeNG may emit lazy-load events while assigning sorting metadata.
+    const loadEvent = { ...this.tableLazyLoadEventInformation };
     this.tableOptions.isActive = false;
-    this.tableLazyLoadEventInformation.multiSortMeta = [...(viewData.multiSortMeta ?? [])];
-    this.dt.multiSortMeta = [...(viewData.multiSortMeta ?? [])];
-    this.dt.sortMultiple();
+    if (saveFilters) {
+      loadEvent.multiSortMeta = [...(viewData.multiSortMeta ?? [])];
+      this.dt.multiSortMeta = [...(viewData.multiSortMeta ?? [])];
+      this.dt.sortMultiple();
+      loadEvent.filters = structuredClone(viewData.filters ?? {});
+      this.dt.filters = structuredClone(viewData.filters ?? {});
+      this.restorePredefinedSelections(this.dt.filters);
+    }
     this.dt.first = this.currentPage * this.currentRowsPerPage;
     this.dt.rows = this.currentRowsPerPage;
-    this.tableLazyLoadEventInformation.first = this.dt.first;
-    this.tableLazyLoadEventInformation.rows = this.currentRowsPerPage;
+    loadEvent.first = this.dt.first;
+    loadEvent.rows = this.currentRowsPerPage;
+    this.tableLazyLoadEventInformation = loadEvent;
     this.tableOptions.isActive = true;
-    this.tableLazyLoadEventInformation.filters = structuredClone(viewData.filters);
-    this.dt.filters = structuredClone(viewData.filters);
-    this.restorePredefinedSelections(viewData.filters);
-    this.dt.tableWidthState = viewData.tableWidth;
-    this.dt.columnWidthsState = viewData.columnsWidth;
     this.tableViewCurrentSelectedAlias = tableViewAlias;
     this.notification.showToast("info", this.i18n.text("TABLE VIEW RESTORED"), this.i18n.text("The table view '{{value0}}' has been restored.", { value0: this.tableViewCurrentSelectedAlias }));
     this.viewsModalShow = false;
     this.fetchTableData(this.tableLazyLoadEventInformation);
   }
 
-  viewCreate(viewAlias: string){
+  viewCreate(viewAlias: string, saveColumns: boolean = true, saveFilters: boolean = true){
+    if (!this.validateViewSections(saveColumns, saveFilters)) return;
     if(this.tableViewsList.length >= this.maxViews){
       this.notification.showToast("error", this.i18n.text("NO MORE VIEWS ALLOWED"), this.i18n.text("You have created the maximum number of allowed views for this table"));
       return;
     }
-    let viewData: ITableViewData = this.generateViewData();
+    let viewData: ITableViewData = this.generateViewData(saveColumns, saveFilters);
     let newView: ITableView = {
       lastActive: false,
       viewAlias: viewAlias,
@@ -737,9 +753,32 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
       this.notification.showToast("error", this.i18n.text("Table view not found"), this.i18n.text("The table view to update data from was not found."));
       return;
     }
-    let viewData: ITableViewData = this.generateViewData();
+    const saved = this.tableViewsList[index].viewData;
+    const saveColumns = saved.saveColumns !== false;
+    const saveFilters = saved.saveFilters !== false;
+    if (!this.validateViewSections(saveColumns, saveFilters)) return;
+    let viewData: ITableViewData = this.generateViewData(saveColumns, saveFilters);
     this.tableViewsList[index].viewData = viewData;
     this.viewsSave(1);
+  }
+
+  viewUpdateSections(event: { viewAlias: string; saveColumns: boolean; saveFilters: boolean }): void {
+    if (!this.validateViewSections(event.saveColumns, event.saveFilters)) return;
+    const view = this.tableViewsList.find(item => item.viewAlias === event.viewAlias);
+    if (!view) {
+      this.notification.showToast("error", this.i18n.text("Table view not found"), this.i18n.text("The table view to update data from was not found."));
+      return;
+    }
+    // Keep saved sections unchanged; newly enabled sections use the current grid state.
+    view.viewData = this.selectViewData({ ...this.generateViewData(), ...view.viewData }, event.saveColumns, event.saveFilters);
+    this.tableViews_menuItems = [...this.tableService.updateViewsMenuItems(this.tableViewsList)];
+    this.viewsSave(1);
+  }
+
+  private validateViewSections(saveColumns: boolean, saveFilters: boolean): boolean {
+    if (saveColumns || saveFilters) return true;
+    this.notification.showToast("error", this.i18n.text("Invalid view settings"), this.i18n.text("Select at least one section: columns or filters."));
+    return false;
   }
 
   viewUpdateActiveStartup(viewAlias: string){
@@ -964,14 +1003,35 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
     this.currentPage = body.page; // Update the current page
   }
 
-  private generateViewData(): ITableViewData {
+  private generateViewData(saveColumns: boolean = true, saveFilters: boolean = true): ITableViewData {
     const view = this.tableService.viewGenerateData(this.dt, this.effectiveGlobalSearchText, this.currentPage,
       this.currentRowsPerPage, this.modifyFiltersWithoutGlobalAndSelectedRows.bind(this));
     if (this.treeState) {
       view.treeExpandedKeys = [...this.treeState.expanded];
       view.treeChildPages = this.treeState.snapshotPages();
     }
-    return view;
+    return this.selectViewData(view, saveColumns, saveFilters);
+  }
+
+  private selectViewData(view: ITableViewData, saveColumns: boolean, saveFilters: boolean): ITableViewData {
+    return {
+      saveColumns,
+      saveFilters,
+      ...(saveColumns ? {
+        columnsShown: view.columnsShown,
+        tableWidth: view.tableWidth,
+        columnsWidth: view.columnsWidth
+      } : {}),
+      ...(saveFilters ? {
+        multiSortMeta: view.multiSortMeta,
+        filters: view.filters,
+        globalSearchText: view.globalSearchText,
+        currentPage: view.currentPage,
+        currentRowsPerPage: view.currentRowsPerPage,
+        treeExpandedKeys: view.treeExpandedKeys,
+        treeChildPages: view.treeChildPages
+      } : {})
+    };
   }
 
   private treeFetcher(query: ITableQueryRequest): (request: ITreeRequest) => Promise<ITreeResponse> {

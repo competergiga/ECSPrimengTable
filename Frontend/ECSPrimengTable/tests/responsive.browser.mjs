@@ -29,14 +29,21 @@ try {
  const columnsInfo = fields.map(c => ({ dataType: 0, dataAlignHorizontal: 0, dataAlignVertical: 1,
    frozenColumnAlign: 0, cellOverflowBehaviour: 0, initialWidth: 120, canBeSorted: true,
    canBeFiltered: true, canBeGlobalFiltered: true, canBeResized: true, canBeReordered: true, ...c }));
+ let savedViews = [];
+ const queries = [];
  await page.route('**/Test/**', async route => {
    const url = route.request().url();
    let data = [];
+   if (url.includes('GetViews')) data = savedViews;
+   if (url.includes('SaveViews')) savedViews = route.request().postDataJSON().views;
    if (url.includes('GetTableConfiguration')) data = { columnsInfo, allowedItemsPerPage: [10, 25], maxViews: 5, dateFormat: 'yyyy-MM-dd', dateTimezone: '+00:00', dateCulture: 'en-US', exportDateFormat: 'yyyy-MM-dd' };
-   if (url.includes('GetTableData')) data = { page: 0, totalRecords: 2, totalRecordsNotFiltered: 2, data: [
+   if (url.includes('GetTableData')) {
+    queries.push(route.request().postDataJSON());
+    data = { page: queries.at(-1).page, totalRecords: 2, totalRecordsNotFiltered: 2, data: [
      { rowID: '1', username: 'Ana', age: 32, email: 'ana@example.test', canBeDeleted: false },
      { rowID: '2', username: 'Luis', age: 41, email: 'luis@example.test', canBeDeleted: true }
    ] };
+   }
    await route.fulfill({ json: data });
  });
  await page.goto('http://localhost:' + server.address().port + '/home');
@@ -71,13 +78,142 @@ try {
  await page.locator('th#email-header').waitFor();
  assert.equal(await hamburger.count(), 0);
  assert.equal(await page.getByRole('button', { name: 'Row actions', exact: true }).count(), 0);
+ const usernameFilter = page.locator('th#username-header .p-datatable-column-filter-button');
+ const activeUsernameIcon = usernameFilter.locator('.pi-filter-fill.ecs-column-filter-active');
+ assert.equal(await usernameFilter.locator('.pi-filter').count(), 1);
+ await usernameFilter.click();
+ await page.getByRole('dialog').getByRole('textbox').fill('Ana');
+ await page.getByRole('button', { name: 'Apply', exact: true }).click();
+ await activeUsernameIcon.waitFor();
+ const colors = await usernameFilter.evaluate(button => ({
+   active: getComputedStyle(button.querySelector('i')).color,
+   inactive: getComputedStyle(button).color
+ }));
+ assert.notEqual(colors.active, colors.inactive, 'Active filter must use a distinct theme color');
+ await usernameFilter.click();
+ await page.getByRole('button', { name: 'Clear', exact: true }).click();
+ await activeUsernameIcon.waitFor({ state: 'hidden' });
+ assert.equal(await usernameFilter.locator('.pi-filter').count(), 1);
+
+ const selectorFilter = page.locator('th#rowSelector-header .p-datatable-column-filter-button');
+ await selectorFilter.click();
+ const selectorCheckbox = page.getByRole('dialog').getByRole('checkbox');
+ await selectorCheckbox.click();
+ await selectorCheckbox.click();
+ await page.getByRole('button', { name: 'Apply', exact: true }).click();
+ await selectorFilter.locator('.pi-filter-fill.ecs-column-filter-active').waitFor();
+ await selectorFilter.click();
+ await page.getByRole('button', { name: 'Clear', exact: true }).click();
+ await selectorFilter.locator('.pi-filter-fill').waitFor({ state: 'hidden' });
+ await page.keyboard.press('Escape');
+
+ const viewButton = page.locator('.viewButton button');
+ async function assertViewButtonHeights() {
+  const bounds = await page.locator('.ecs-views-button-group button').evaluateAll(buttons =>
+   buttons.map(button => ({ height: button.getBoundingClientRect().height, top: button.getBoundingClientRect().top })));
+  assert.equal(bounds.length, 2);
+  assert.deepEqual(bounds[0], bounds[1], 'View selection and refresh buttons must have identical heights and alignment');
+ }
+ await assertViewButtonHeights();
+ assert.equal(await viewButton.locator('.ecs-view-scope-icon').count(), 0);
+ await viewButton.click();
+ await page.getByRole('button', { name: /New view$/ }).click();
+ const viewEditor = page.getByRole('dialog').filter({ has: page.locator('#newtableviewname') });
+ const viewAlias = 'Filters only with a long name';
+ await viewEditor.getByRole('textbox').fill(viewAlias);
+ await viewEditor.getByRole('checkbox', { name: 'Save columns', exact: true }).uncheck();
+ await viewEditor.getByRole('checkbox', { name: 'Save filters', exact: true }).uncheck();
+ await viewEditor.getByRole('button', { name: 'Create', exact: true, disabled: true }).waitFor();
+ await viewEditor.getByRole('alert').waitFor();
+ await viewEditor.getByRole('checkbox', { name: 'Save filters', exact: true }).check();
+ const created = page.waitForRequest(request => request.url().includes('SaveViews'));
+ await viewEditor.getByRole('button', { name: 'Create', exact: true }).click();
+ let viewData = JSON.parse((await created).postDataJSON().views[0].viewData);
+ assert.equal(viewData.saveColumns, false);
+ assert.equal(viewData.saveFilters, true);
+ assert.equal('columnsShown' in viewData, false);
+ await viewButton.getByRole('img', { name: 'Does not apply columns', exact: true }).waitFor();
+ await viewButton.getByRole('img', { name: 'Applies filters', exact: true }).waitFor();
+ assert.equal(await viewButton.locator('.ecs-view-scope-icon').count(), 2, 'Scope icons are shown by default with a selected view');
+ assert.equal(await viewButton.locator('.ecs-view-scope-inactive').count(), 1);
+ await assertViewButtonHeights();
+ const labelBounds = await viewButton.locator('.p-button-label').evaluate(label => ({
+   width: label.clientWidth, contentWidth: label.scrollWidth
+ }));
+ assert.ok(labelBounds.contentWidth > labelBounds.width, 'A long alias must truncate without hiding the scope icons');
+ await viewButton.hover();
+ await page.getByRole('tooltip').waitFor();
+ assert.equal(await page.getByRole('tooltip').innerText(), viewAlias);
+ await page.mouse.move(0, 0);
+ await page.getByRole('tooltip').waitFor({ state: 'hidden' });
+ await page.locator('.viewButton button').click();
+ const savedViewRow = page.locator('ecs-views-management tr').filter({ hasText: viewAlias });
+ await savedViewRow.getByRole('checkbox', { name: 'Save filters', exact: true, disabled: true }).waitFor();
+ const sectionsChanged = page.waitForRequest(request => request.url().includes('SaveViews'));
+ await savedViewRow.getByRole('checkbox', { name: 'Save columns', exact: true }).check();
+ viewData = JSON.parse((await sectionsChanged).postDataJSON().views[0].viewData);
+ assert.equal(viewData.saveColumns, true);
+ assert.equal(viewData.saveFilters, true);
+ assert.ok(viewData.columnsShown.length > 0);
+ await viewButton.locator('.pi-table:not(.ecs-view-scope-inactive)').waitFor();
+ await savedViewRow.getByRole('checkbox', { name: 'Save filters', exact: true }).uncheck();
+ await savedViewRow.getByRole('checkbox', { name: 'Save columns', exact: true, disabled: true }).waitFor();
+ await page.locator('ecs-views-management .p-dialog-close-button').click();
+ await viewButton.getByRole('img', { name: 'Applies columns', exact: true }).waitFor();
+ await viewButton.getByRole('img', { name: 'Does not apply filters', exact: true }).waitFor();
+
+ await usernameFilter.click();
+ await page.getByRole('dialog').getByRole('textbox').fill('Ana');
+ await page.getByRole('button', { name: 'Apply', exact: true }).click();
+ await activeUsernameIcon.waitFor();
+ const queryBeforeColumnsView = structuredClone(queries.at(-1));
+ const columnsRestored = page.waitForRequest(request => request.url().includes('GetTableData'));
+ await page.locator('p-buttongroup button').nth(1).click();
+ assert.deepEqual((await columnsRestored).postDataJSON(), queryBeforeColumnsView,
+   'Restoring columns must preserve the current query');
+ await activeUsernameIcon.waitFor();
+
+ await page.locator('.viewButton button').click();
+ await page.getByRole('button', { name: /New view$/ }).click();
+ await viewEditor.getByRole('textbox').fill('Saved filters');
+ await viewEditor.getByRole('checkbox', { name: 'Save columns', exact: true }).uncheck();
+ await viewEditor.getByRole('button', { name: 'Create', exact: true }).click();
+ await page.locator('button').filter({ has: page.locator('.pi-pen-to-square') }).click();
+ const columnDialog = page.getByRole('dialog');
+ await columnDialog.getByRole('row').filter({ hasText: 'Email' }).getByRole('checkbox').uncheck();
+ await columnDialog.getByRole('button', { name: 'Save changes', exact: true }).click();
+ await page.locator('th#email-header').waitFor({ state: 'hidden' });
+ await usernameFilter.click();
+ await page.getByRole('button', { name: 'Clear', exact: true }).click();
+ await activeUsernameIcon.waitFor({ state: 'hidden' });
+ await page.keyboard.press('Escape');
+ const filtersRestored = page.waitForRequest(request => request.url().includes('GetTableData'));
+ await page.locator('p-buttongroup button').nth(1).click();
+ const queryAfterFiltersView = (await filtersRestored).postDataJSON();
+ assert.deepEqual(queryAfterFiltersView.filter, queryBeforeColumnsView.filter);
+ assert.ok(!queryAfterFiltersView.columns.includes('email'), 'Restoring filters must not show a hidden column');
+ await activeUsernameIcon.waitFor();
+ assert.equal(await page.locator('th#email-header').count(), 0);
+ await page.locator('ecs-primeng-table').evaluate(element => {
+  const component = window.ng.getComponent(element);
+  component.tableOptions.views.showScopeIcons = false;
+  window.ng.applyChanges(component);
+ });
+ await viewButton.locator('.ecs-view-scope-icon').waitFor({ state: 'hidden' });
+ await assertViewButtonHeights();
+ await viewButton.hover();
+ await page.getByRole('tooltip').waitFor();
+ assert.equal(await page.getByRole('tooltip').innerText(), 'Saved filters');
+ await page.mouse.move(0, 0);
+ await page.getByRole('tooltip').waitFor({ state: 'hidden' });
+
  await page.setViewportSize({ width: 390, height: 844 });
  await hamburger.click();
  await page.getByRole('menuitem', { name: 'Modify columns', exact: true }).click();
  await page.getByRole('dialog').waitFor();
  assert.ok(await page.getByRole('dialog').getByText('Email', { exact: true }).count(), 'Hidden column missing from selector');
  assert.deepEqual(errors, []);
- console.log('Browser checks passed: mobile/tablet/desktop, overlays, disabled actions, row navigation, column selector.');
+ console.log('Browser checks passed: responsive layout, filter indicators, partial view creation and section validation.');
 } finally {
  await browser.close();
  await new Promise(resolve => server.close(resolve));

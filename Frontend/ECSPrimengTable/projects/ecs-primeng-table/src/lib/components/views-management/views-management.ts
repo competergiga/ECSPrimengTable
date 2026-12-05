@@ -38,11 +38,14 @@ export class ViewsManagement {
   @Output() onViewUpdateData = new EventEmitter<string>();
   @Output() onViewUpdateActiveStartup = new EventEmitter<string>();
   @Output() onViewEditAlias = new EventEmitter<{ viewAliasOld: string; viewAliasNew: string }>();
-  @Output() onViewCreate = new EventEmitter<string>();
+  @Output() onViewCreate = new EventEmitter<{ viewAlias: string; saveColumns: boolean; saveFilters: boolean }>();
+  @Output() onViewUpdateSections = new EventEmitter<{ viewAlias: string; saveColumns: boolean; saveFilters: boolean }>();
   @Output() visibleChange = new EventEmitter<boolean>();
   viewEditorShow: boolean = false;
   editingViewAlias: string = '';
   newViewAlias: string = '';
+  saveColumns: boolean = true;
+  saveFilters: boolean = true;
   loadView(viewAlias: string) {
     this.onViewSelect.emit(viewAlias);
   }
@@ -61,7 +64,10 @@ export class ViewsManagement {
       this.notification.showToast("error", this.i18n.text("DUPLICATE VIEW NAME"), this.i18n.text("A view with alias \"{{value0}}\" already exists", { value0: viewAlias }));
       return;
     }
-    this.onViewCreate.emit(viewAlias);
+    this.onViewCreate.emit({ viewAlias, saveColumns: this.saveColumns, saveFilters: this.saveFilters });
+  }
+  updateViewSections(viewAlias: string, saveColumns: boolean, saveFilters: boolean): void {
+    this.onViewUpdateSections.emit({ viewAlias, saveColumns, saveFilters });
   }
   editViewAlias(viewAliasOld: string, viewAliasNew: string) {
   this.onViewEditAlias.emit({
@@ -73,6 +79,8 @@ export class ViewsManagement {
   showViewEditor(editingViewAlias: string = ''){
     this.editingViewAlias = editingViewAlias;
     this.newViewAlias = this.editingViewAlias;
+    this.saveColumns = true;
+    this.saveFilters = true;
     this.viewEditorShow=true;
   }
 
@@ -81,6 +89,10 @@ export class ViewsManagement {
   }
 
   createOrUpdateTableView(){
+    if (!this.saveColumns && !this.saveFilters) {
+      this.notification.showToast("error", this.i18n.text("Invalid view settings"), this.i18n.text("Select at least one section: columns or filters."));
+      return;
+    }
     this.viewEditorShow=false;
     if(this.editingViewAlias !== ''){
       this.editViewAlias(this.editingViewAlias, this.newViewAlias);
