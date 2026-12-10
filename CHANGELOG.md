@@ -2,7 +2,7 @@
 
 ## Backend 8.3.0 / Frontend 19.3.0
 
-**English · Planned release**
+**English**
 
 - Frontend: add an optional row context menu with a shared POST endpoint receiving `{ rowID, value }`. Support per-option icons, CSS classes, inline styles and typed multi-value conditions; nonmatching options remain visible but disabled.
 - Frontend: reuse row action dispatch and the existing refresh path. Successful actions preserve page, page size, filters and sorting; HTTP errors are notified without a success refresh. Block repeated requests while an action is pending and request condition fields even when their columns are hidden.
@@ -11,7 +11,7 @@
 - Demo: align the production bundle budgets with its existing size (warning at 1.5 MB, error at 1.6 MB).
 - Documentation and tests: add English/Spanish screenshots and guides, update package documentation and translations in all four demo languages, and cover conditions, styling, errors, responsive behavior and query preservation with frontend, backend and browser checks.
 
-**Español · Versión prevista**
+**Español**
 
 - Frontend: se añade un menú contextual opcional por fila, con un endpoint POST compartido que recibe `{ rowID, value }`. Cada opción admite icono, clases CSS, estilos en línea y condiciones con varios valores tipados; las opciones que no cumplen la condición permanecen visibles y deshabilitadas.
 - Frontend: se reutilizan la ejecución de acciones de fila y la recarga existentes. Las acciones correctas conservan página, tamaño de página, filtros y ordenación; los errores HTTP se notifican sin recarga de éxito. Se bloquean peticiones repetidas mientras hay una acción pendiente y se solicitan los campos de condición aunque sus columnas estén ocultas.
@@ -22,13 +22,13 @@
 
 ## Backend 8.2.2 / Frontend 19.2.2
 
-**English · Planned release**
+**English**
 
 - Frontend: show the selected view's full name in a tooltip and add column/filter scope icons with `views.showScopeIcons` (enabled by default), dimming excluded sections. Keep the view and refresh buttons aligned at the same height.
 - Frontend: allow saved views to include columns, filters or both, requiring at least one section. Partial views preserve the excluded section when restored; older views continue to restore both. Sorting and pagination are saved with filters.
 - Frontend: restore filled, theme-colored icons for active column filters in PrimeNG 19, including predefined and selection filters.
 
-**Español · Versión prevista**
+**Español**
 
 - Frontend: el botón de vistas muestra el nombre completo en un tooltip y muestra iconos de columnas y filtros configurables con `views.showScopeIcons` (activado por defecto), con los bloques excluidos atenuados. Los botones de vista y refresco mantienen la misma altura y alineación.
 - Frontend: las vistas pueden guardar columnas, filtros o ambos, con al menos un bloque seleccionado. Al restaurarlas se conserva el bloque excluido; las vistas antiguas siguen restaurando ambos. La ordenación y la paginación se guardan con los filtros.
