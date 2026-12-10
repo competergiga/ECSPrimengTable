@@ -7,7 +7,7 @@
 		<!-- NuGet metadata -->
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 		<PackageId>ComPeter.PrimeNGTable</PackageId>
-		<Version>8.2.2</Version>
+		<Version>8.3.0</Version>
 		<Authors>Alex Ibrahim Ojea; ComPeter</Authors>
 		<Company>ComPeter</Company>
 		<Copyright>

@@ -1,5 +1,25 @@
 # Changelog / Historial de cambios
 
+## Backend 8.3.0 / Frontend 19.3.0
+
+**English · Planned release**
+
+- Frontend: add an optional row context menu with a shared POST endpoint receiving `{ rowID, value }`. Support per-option icons, CSS classes, inline styles and typed multi-value conditions; nonmatching options remain visible but disabled.
+- Frontend: reuse row action dispatch and the existing refresh path. Successful actions preserve page, page size, filters and sorting; HTTP errors are notified without a success refresh. Block repeated requests while an action is pending and request condition fields even when their columns are hidden.
+- Frontend: expose the kebab trigger only on tablet/phone when `responsive.rowMenu` is enabled. Desktop retains its regular row buttons and opens the context menu through right-click, without reserving extra column space.
+- Demo/backend: add `Test/RowContextMenu` to the main grid for paid/unpaid tax actions and toggling the demo delete flag. Persist changes and validate identifiers, action values and current row conditions, returning `204`, `400`, `404` or `409` as appropriate.
+- Demo: align the production bundle budgets with its existing size (warning at 1.5 MB, error at 1.6 MB).
+- Documentation and tests: add English/Spanish screenshots and guides, update package documentation and translations in all four demo languages, and cover conditions, styling, errors, responsive behavior and query preservation with frontend, backend and browser checks.
+
+**Español · Versión prevista**
+
+- Frontend: se añade un menú contextual opcional por fila, con un endpoint POST compartido que recibe `{ rowID, value }`. Cada opción admite icono, clases CSS, estilos en línea y condiciones con varios valores tipados; las opciones que no cumplen la condición permanecen visibles y deshabilitadas.
+- Frontend: se reutilizan la ejecución de acciones de fila y la recarga existentes. Las acciones correctas conservan página, tamaño de página, filtros y ordenación; los errores HTTP se notifican sin recarga de éxito. Se bloquean peticiones repetidas mientras hay una acción pendiente y se solicitan los campos de condición aunque sus columnas estén ocultas.
+- Frontend: el botón de tres puntos solo aparece en tablet/teléfono con `responsive.rowMenu` activado. En escritorio se mantienen los botones normales de fila y el menú se abre con clic derecho, sin reservar espacio adicional en la columna.
+- Demo/backend: se incorpora `Test/RowContextMenu` al grid principal para marcar impuestos como pagados/pendientes y alternar el indicador de permiso de borrado. Se guardan los cambios y se validan identificadores, acciones y condiciones actuales, devolviendo `204`, `400`, `404` o `409` según corresponda.
+- Demo: se ajustan los presupuestos del bundle de producción a su tamaño existente (aviso en 1,5 MB y error en 1,6 MB).
+- Documentación y pruebas: se añaden capturas y guías en inglés/español, se actualizan las guías de los paquetes y las traducciones de los cuatro idiomas de la demo, y se comprueban condiciones, estilos, errores, comportamiento adaptable y conservación de la consulta mediante pruebas de frontend, backend y navegador.
+
 ## Backend 8.2.2 / Frontend 19.2.2
 
 **English · Planned release**

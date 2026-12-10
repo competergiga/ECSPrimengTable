@@ -1,4 +1,9 @@
 {
+  "Mark taxes as paid": "Mark taxes as paid",
+  "Mark taxes as unpaid": "Mark taxes as unpaid",
+  "Toggle delete permission": "Toggle delete permission",
+  "Row action error": "Row action error",
+  "A row identifier and a context menu endpoint are required.": "A row identifier and a context menu endpoint are required.",
   "Select all filtered rows": "Select all filtered rows",
   "Tree demo": "Tree grid",
   "Last row retrieval": "Last row retrieval",

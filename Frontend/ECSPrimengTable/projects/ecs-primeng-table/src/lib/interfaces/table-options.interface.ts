@@ -1,10 +1,14 @@
 import { DataAlignHorizontal, DataAlignVertical, TableViewSaveMode } from "../enums";
 import { IColumnMetadata, IPredefinedFilter, ITableButton } from "../interfaces";
 import { ITreeTableOptions } from '../utils/tree-table-state';
+import { ITableContextMenu } from './table-context-menu.interface';
 
 /** Configuration options for ECS Primeng table */
 export interface ITableOptions {
     tree?: ITreeTableOptions;
+
+    /** Optional row menu: right-click, plus a tablet/mobile button when responsive.rowMenu is enabled. */
+    contextMenu?: ITableContextMenu;
 
     /** Show the duration of the last successful data load next to the record count. @default false */
     showDataLoadTime?: boolean;

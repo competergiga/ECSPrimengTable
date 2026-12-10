@@ -21,6 +21,7 @@ import { FilterMetadata, MenuItem } from 'primeng/api';
 import { ButtonGroupModule } from 'primeng/buttongroup';
 import { PopoverModule } from 'primeng/popover';
 import { Menu, MenuModule } from 'primeng/menu';
+import { ContextMenu, ContextMenuModule } from 'primeng/contextmenu';
 
 import { ECSPrimengTableService } from './ecs-primeng-table.service';
 import { DeviceType, CellOverflowBehaviour, DataAlignHorizontal, DataAlignVertical, DataType, FrozenColumnAlign, TableViewSaveMode } from '../../enums';
@@ -35,6 +36,7 @@ import { ExportExcel } from '../export-excel/export-excel';
 import { finalize, firstValueFrom, Observable } from 'rxjs';
 import { ViewsManagement } from "../views-management/views-management";
 import { ITreeRequest, ITreeResponse, TreeRow, TreeTableState } from '../../utils/tree-table-state';
+import { ITableContextMenuOption } from '../../interfaces/table-context-menu.interface';
 
 @Component({
   selector: 'ecs-primeng-table',
@@ -60,7 +62,8 @@ import { ITreeRequest, ITreeResponse, TreeRow, TreeTableState } from '../../util
     ButtonGroupModule,
     ViewsManagement,
     PopoverModule,
-    MenuModule
+    MenuModule,
+    ContextMenuModule
   ],
   standalone: true,
   templateUrl: './ecs-primeng-table.html',
@@ -82,6 +85,7 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
     this.i18n.changes.pipe(takeUntilDestroyed()).subscribe(() => {
       this.headerMenuItems = this.translateMenuItems(this.headerMenuItems);
       this.rowMenuItems = this.translateMenuItems(this.rowMenuItems);
+      this.contextMenuItems = this.translateMenuItems(this.contextMenuItems);
       this.changeDetector?.markForCheck();
     });
   }
@@ -234,8 +238,11 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
   headerMenuItems: MenuItem[] = [];
   rowMenuItems: MenuItem[] = [];
   rowMenuRow: any;
+  contextMenuItems: MenuItem[] = [];
+  contextMenuActionPending = false;
   @ViewChild('responsiveHeaderMenu') responsiveHeaderMenu?: Menu;
   @ViewChild('responsiveRowMenu') responsiveRowMenu?: Menu;
+  @ViewChild('rowContextMenu') rowContextMenu?: ContextMenu;
 
   get compactHeader(): boolean {
     return !!this.tableOptions.responsive?.headerMenu && this.deviceType !== DeviceType.Desktop;
@@ -247,6 +254,14 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
 
   get actionColumnWidth(): number {
     return this.compactRows ? 56 : (this.tableOptions.rows?.action?.width ?? 150);
+  }
+
+  get hasContextMenu(): boolean {
+    return !!this.tableOptions.contextMenu?.options.length;
+  }
+
+  get hasRowActions(): boolean {
+    return !!this.tableOptions.rows?.action?.buttons?.length || (this.compactRows && this.hasContextMenu);
   }
 
   getColumnHeaderGroups(columns: IColumnMetadata[]): { field: string; label: string; colspan: number; frozenColumnAlign: FrozenColumnAlign }[] {
@@ -286,6 +301,7 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
     this.deviceType = next;
     this.responsiveHeaderMenu?.hide();
     this.responsiveRowMenu?.hide();
+    this.rowContextMenu?.hide();
     if (!this.initialConfigurationFetched || this.columnSelectionCustomized ||
         !this.columns.some(column => column.visibleOnlyIn?.length)) return;
     const selected = this.columns.filter(column => column.canBeHidden && this.isInitiallyVisible(column));
@@ -305,7 +321,7 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
   }
 
   hasRowMenuActions(row: any): boolean {
-    return (this.tableOptions.rows?.action?.buttons ?? []).some(button => this.buttonVisible(button, row));
+    return this.hasContextMenu || (this.tableOptions.rows?.action?.buttons ?? []).some(button => this.buttonVisible(button, row));
   }
 
   private buttonMenuItems(buttons: ITableButton[], row: any): MenuItem[] {
@@ -322,16 +338,76 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
     }));
   }
 
-  openRowMenu(event: Event, row: any): void {
+  private contextMenuOptionEnabled(option: ITableContextMenuOption, row: Record<string, unknown>): boolean {
+    const value = option.conditionCol ? row[option.conditionCol] : undefined;
+    return !this.contextMenuActionPending &&
+      (!option.conditionCol || (value != null && !!option.conditionValues?.some(allowed => allowed === value))) &&
+      (option.enabledCondition?.(row) ?? true);
+  }
+
+  private contextMenuButtons(row: Record<string, unknown>): MenuItem[] {
+    return (this.tableOptions.contextMenu?.options ?? []).map((option, index) => ({
+      ...this.buttonMenuItems([{
+        label: option.label,
+        icon: option.icon,
+        enabledCondition: data => this.contextMenuOptionEnabled(option, data),
+        action: data => this.executeContextMenuAction(option, data)
+      }], row)[0],
+      _uiParams: { number: index + 1 },
+      styleClass: ['ecs-context-menu-option', option.styleClass].filter(Boolean).join(' '),
+      style: option.style
+    }));
+  }
+
+  openContextMenu(event: MouseEvent, row: Record<string, unknown>): void {
+    if (!this.hasContextMenu) return;
+    event.preventDefault();
     event.stopPropagation();
     this.responsiveHeaderMenu?.hide();
+    this.responsiveRowMenu?.hide();
+    this.contextMenuItems = this.translateMenuItems(this.contextMenuButtons(row));
+    this.rowContextMenu?.show(event);
+  }
+
+  private executeContextMenuAction(option: ITableContextMenuOption, row: Record<string, unknown>): void {
+    if (this.destroyed || !this.contextMenuOptionEnabled(option, row)) return;
+    const config = this.tableOptions.contextMenu;
+    const rowID = row['rowID'];
+    if (!config?.url?.trim() || (typeof rowID !== 'string' && typeof rowID !== 'number') ||
+        (typeof rowID === 'string' && !rowID.trim()) || (typeof rowID === 'number' && !Number.isFinite(rowID))) {
+      this.tableService.handleTableError(new Error('A row identifier and a context menu endpoint are required.'), 'Row action error');
+      return;
+    }
+    this.contextMenuActionPending = true;
+    this.rowContextMenu?.hide();
+    this.responsiveRowMenu?.hide();
+    this.tableService.executeContextMenuAction(config.url, { rowID, value: option.value }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        this.contextMenuActionPending = false;
+        this.changeDetector?.markForCheck();
+      })
+    ).subscribe({
+      next: () => this.refreshData(null),
+      error: error => this.tableService.handleTableError(error, 'Row action error')
+    });
+  }
+
+  openRowMenu(event: Event, row: any, contextOnly = false): void {
+    event.stopPropagation();
+    this.responsiveHeaderMenu?.hide();
+    this.rowContextMenu?.hide();
     if (this.responsiveRowMenu?.visible && this.rowMenuRow === row) {
       this.responsiveRowMenu.hide();
       return;
     }
     // Use one overlay for all rows. Replacing the model binds every action to this row.
     this.rowMenuRow = row;
-    this.rowMenuItems = this.translateMenuItems(this.buttonMenuItems(this.tableOptions.rows?.action?.buttons ?? [], row));
+    const actions = contextOnly ? [] : this.buttonMenuItems(this.tableOptions.rows?.action?.buttons ?? [], row);
+    const context = this.contextMenuButtons(row);
+    this.rowMenuItems = this.translateMenuItems([
+      ...actions, ...(actions.length && context.length ? [{ separator: true }] : []), ...context
+    ]);
     const wasOpen = this.responsiveRowMenu?.visible;
     this.responsiveRowMenu?.show(event);
     if (wasOpen) this.responsiveRowMenu?.alignOverlay();
@@ -347,6 +423,7 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
 
   openHeaderMenu(event: Event): void {
     this.responsiveRowMenu?.hide();
+    this.rowContextMenu?.hide();
     const options = this.tableOptions;
     const items: MenuItem[] = [];
     if (options.columns?.selectorEnabled) items.push({ label: 'Modify columns', icon: options.columns.selectorIcon, command: () => this.columnSelectorShow() });
@@ -847,6 +924,7 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.responsiveRowMenu?.hide();
+    this.rowContextMenu?.hide();
     this.tableLazyLoadEventInformation = event; // Store the event information for later use
     if (event.rows != null && event.rows !== undefined) {
       this.currentRowsPerPage = event.rows;
@@ -862,7 +940,10 @@ export class ECSPrimengTable implements OnInit, AfterViewInit, OnDestroy {
       sort: this.tableLazyLoadEventInformation.multiSortMeta, // Set the sorting information
       filter: filtersWithoutGlobalAndSelectedRows, // Set the filters excluding the global filter
       globalFilter: this.effectiveGlobalSearchText, // Use the applied query, not pending input
-      columns: this.tableOptions.columns!.shown!.map(col => col.field), // Set the columns to show
+      columns: [...new Set([
+        ...this.tableOptions.columns!.shown!.map(col => col.field),
+        ...(this.tableOptions.contextMenu?.options ?? []).flatMap(option => option.conditionCol ? [option.conditionCol] : [])
+      ])],
       dateFormat: this.dateFormat,
       dateTimezone: this.dateTimezone,
       dateCulture: this.dateCulture,

@@ -1,4 +1,9 @@
 {
+  "Mark taxes as paid": "Marcar impuestos como pagados",
+  "Mark taxes as unpaid": "Marcar impuestos como pendientes",
+  "Toggle delete permission": "Alternar permiso de borrado",
+  "Row action error": "Error en la acción de fila",
+  "A row identifier and a context menu endpoint are required.": "Se requieren un identificador de fila y un endpoint de menú contextual.",
   "Select all filtered rows": "Seleccionar todas las filas filtradas",
   "Tree demo": "Tabla jerárquica",
   "Last row retrieval": "Última carga de filas",

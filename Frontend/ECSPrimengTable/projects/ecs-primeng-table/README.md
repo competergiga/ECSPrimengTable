@@ -193,6 +193,16 @@ Header and row menus are optional and disabled by default. Enable `responsive.he
 
 See [configuration, precedence and examples](https://github.com/competergiga/ECSPrimengTable/blob/Angular19-publish/README.md#10-responsive-menus-and-initial-column-visibility).
 
+### Row context menu (19.3.0)
+
+Configure `contextMenu: { url, options }` with `createTableOptions`. Options define `value` and optionally `label`, `icon`, `styleClass`, `style`, `conditionCol`, `conditionValues` and `enabledCondition`. Use arrays such as `[1, 2]`, not comma-separated strings. Nonmatching options remain visible but disabled. Define CSS classes in global styles.
+
+Desktop uses right-click without a kebab trigger. On tablet/phone, enable `responsive.rowMenu: true` to share the existing **⋮** row menu. Modes follow viewport width; desktop starts at 1200 CSS px by default.
+
+Selection sends `POST` to `url` with `{ rowID, value }`. Success refreshes the current query while preserving page, filters and sorting; HTTP errors are notified without a success refresh. The server must validate authorization and current row state. The `/home` demo includes a persistent example endpoint.
+
+See the [full guide, screenshot and endpoint contract](../../../../README.md#row-context-menu).
+
 
 ### Translating all grid interface text
 

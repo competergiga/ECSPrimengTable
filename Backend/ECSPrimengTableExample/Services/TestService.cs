@@ -54,6 +54,30 @@ namespace ECSPrimengTableExample.Services {
             await _repo.SaveViewsAsync(username, request);
         }
 
+        public async Task<RowContextMenuResult> ExecuteRowContextMenuAsync(RowContextMenuRequest request, CancellationToken cancellationToken) {
+            if (request.RowID == Guid.Empty || request.Value is < 1 or > 3)
+                return RowContextMenuResult.InvalidAction;
+            var row = await _repo.GetRowForUpdateAsync(request.RowID, cancellationToken);
+            if (row == null) return RowContextMenuResult.NotFound;
+            switch (request.Value) {
+                case 1 when row.PayedTaxes:
+                case 2 when !row.PayedTaxes:
+                    return RowContextMenuResult.Conflict;
+                case 1:
+                    row.PayedTaxes = true;
+                    break;
+                case 2:
+                    row.PayedTaxes = false;
+                    break;
+                case 3:
+                    row.CanBeDeleted = !row.CanBeDeleted;
+                    break;
+            }
+            row.DateUpdated = DateTime.UtcNow;
+            await _repo.SaveChangesAsync(cancellationToken);
+            return RowContextMenuResult.Success;
+        }
+
         public (bool success, byte[]? file, string errorMsg) GenerateExcelReport(ExcelExportRequestModel inputData) {
             return EcsPrimengTableService.GenerateExcelReport(inputData, GetBaseQuery(), stringDateFormatMethod, columnsToOrderByDefault, columnsToOrderByOrderDefault);
         }

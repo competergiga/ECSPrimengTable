@@ -1,4 +1,5 @@
 export * from "./table-button.interface";
+export * from "./table-context-menu.interface";
 export * from "./excel-export-request.interface";
 export * from "./columns-metadata.interface";
 export * from "./predefined-filter.interface"

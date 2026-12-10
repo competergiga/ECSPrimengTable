@@ -8,6 +8,7 @@ export * from './lib/enums';
 export * from './lib/interfaces/columns-metadata.interface';
 export * from './lib/interfaces/predefined-filter.interface';
 export * from './lib/interfaces/table-button.interface';
+export * from './lib/interfaces/table-context-menu.interface';
 export * from './lib/interfaces/table-options.interface';
 
 // UTILS

@@ -1,0 +1,27 @@
+@baseUrl = http://localhost:5146
+# Replace with an existing rowID from Test/GetTableData.
+@rowID = 00000000-0000-0000-0000-000000000001
+
+### Mark taxes as paid (204, or 409 if already paid)
+POST {{baseUrl}}/Test/RowContextMenu
+Content-Type: application/json
+
+{ "rowID": "{{rowID}}", "value": 1 }
+
+### Mark taxes as unpaid
+POST {{baseUrl}}/Test/RowContextMenu
+Content-Type: application/json
+
+{ "rowID": "{{rowID}}", "value": 2 }
+
+### Always enabled: toggle demo delete flag
+POST {{baseUrl}}/Test/RowContextMenu
+Content-Type: application/json
+
+{ "rowID": "{{rowID}}", "value": 3 }
+
+### Invalid identifier and action (400)
+POST {{baseUrl}}/Test/RowContextMenu
+Content-Type: application/json
+
+{ "rowID": "00000000-0000-0000-0000-000000000000", "value": 99 }
