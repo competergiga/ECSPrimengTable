@@ -64,6 +64,11 @@
 .ecs-clear-search { border: 0; background: transparent; color: inherit; cursor: pointer; }
 .ecs-responsive-menu { max-width: calc(100vw - 16px); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .ecs-responsive-menu .p-menu-item-link { min-height: 44px; white-space: normal; }
+.ecs-responsive-menu .p-contextmenu-item-link { min-height: 44px; white-space: normal; }
+.ecs-context-menu-option > .p-menu-item-content,
+.ecs-context-menu-option > .p-contextmenu-item-content,
+.ecs-context-menu-option .p-menu-item-icon,
+.ecs-context-menu-option .p-contextmenu-item-icon { color: inherit; }
 
 .ecs-tree-cell { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .ecs-tree-cell > ecs-table-cell { flex: 1; min-width: 0; }

@@ -13,7 +13,7 @@
 
         <!--TEMPLATE FOR THE ACTIONS HEADER COLUMN-->
         <ng-template #actionColumnHeaderTemplate>
-            @if ((tableOptions.rows?.action?.buttons?.length ?? 0) > 0) {
+            @if (hasRowActions) {
                 <th [ngStyle]="{
                         'text-align': 'center',
                         'vertical-align': 'middle',
@@ -31,7 +31,7 @@
 
         <!--TEMPLATE FOR THE ACTIONS ROW COLUMN-->
         <ng-template #actionColumnTemplate let-rowData="rowData">
-            @if ((tableOptions.rows?.action?.buttons?.length ?? 0) > 0) {
+            @if (hasRowActions) {
                 <td 
                     [ngStyle]="{
                         'text-align': (getDataAlignHorizontalAsText(tableOptions.rows?.action?.horizontalAlignment ?? DataAlignHorizontal.Center)),
@@ -44,7 +44,7 @@
                     [alignFrozen]="getFrozenColumnAlignAsText(tableOptions.rows?.action?.positionRight ? FrozenColumnAlign.Right : FrozenColumnAlign.Left)">
                     @if (compactRows) {
                         @if (hasRowMenuActions(rowData)) {
-                            <button pButton type="button" icon="pi pi-ellipsis-v" [attr.aria-label]="(tableOptions.responsive?.rowMenuLabel || 'Row actions') | ecsTranslate"
+                            <button pButton type="button" icon="pi pi-ellipsis-v" [attr.aria-label]="(tableOptions.contextMenu?.label || tableOptions.responsive?.rowMenuLabel || 'Row actions') | ecsTranslate"
                                 aria-haspopup="menu" [attr.aria-expanded]="responsiveRowMenu.visible && rowMenuRow === rowData"
                                 (click)="openRowMenu($event, rowData)" class="ecs-responsive-trigger"></button>
                         }
@@ -243,7 +243,7 @@
             @let headerGroups = getColumnHeaderGroups(columns);
             @if (headerGroups.length) {
                 <tr class="ecs-column-groups">
-                    @if ((tableOptions.rows?.action?.buttons?.length ?? 0) > 0 && !tableOptions.rows?.action?.positionRight) {
+                    @if (hasRowActions && !tableOptions.rows?.action?.positionRight) {
                         <td aria-hidden="true" pFrozenColumn [frozen]="tableOptions.rows?.action?.frozen ?? false" alignFrozen="left"
                             [style.width.px]="actionColumnWidth" [style.min-width.px]="actionColumnWidth"></td>
                     }
@@ -262,7 +262,7 @@
                         <td aria-hidden="true" pFrozenColumn [frozen]="tableOptions.rows?.checkboxSelector?.frozen ?? false" alignFrozen="right"
                             [style.width.px]="tableOptions.rows?.checkboxSelector?.width ?? 150" [style.min-width.px]="tableOptions.rows?.checkboxSelector?.width ?? 150"></td>
                     }
-                    @if ((tableOptions.rows?.action?.buttons?.length ?? 0) > 0 && tableOptions.rows?.action?.positionRight) {
+                    @if (hasRowActions && tableOptions.rows?.action?.positionRight) {
                         <td aria-hidden="true" pFrozenColumn [frozen]="tableOptions.rows?.action?.frozen ?? false" alignFrozen="right"
                             [style.width.px]="actionColumnWidth" [style.min-width.px]="actionColumnWidth"></td>
                     }
@@ -348,6 +348,7 @@
                 </tr>
             } @else {
             <tr [pSelectableRow]="rowData" [ngClass]="tableOptions.rows?.class?.(rowData)" [ngStyle]="tableOptions.rows?.style?.(rowData)"
+                (contextmenu)="openContextMenu($event, rowData)"
                 [attr.aria-level]="treeState ? treeState.depth(rowData) + 1 : null"
                 [attr.aria-expanded]="treeState?.hasChildren(rowData) ? treeState?.isExpanded(rowData) : null">
                 @if (!tableOptions.rows?.action?.positionRight) {
@@ -434,3 +435,6 @@
 <!-- Body-level overlays avoid clipping inside scrollable and frozen table cells. -->
 <p-menu #responsiveHeaderMenu [model]="headerMenuItems" [popup]="true" appendTo="body" styleClass="ecs-responsive-menu"/>
 <p-menu #responsiveRowMenu [model]="rowMenuItems" [popup]="true" appendTo="body" styleClass="ecs-responsive-menu"/>
+@if (hasContextMenu) {
+    <p-contextmenu #rowContextMenu [model]="contextMenuItems" appendTo="body" styleClass="ecs-responsive-menu"/>
+}

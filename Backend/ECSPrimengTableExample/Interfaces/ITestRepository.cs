@@ -6,5 +6,7 @@ namespace ECSPrimengTableExample.Interfaces {
         IQueryable<EmploymentStatusCategory>GetEmploymentStatusCategories();
         Task<List<ViewDataModel>> GetViewsAsync(string username, ViewLoadRequestModel request);
         Task SaveViewsAsync(string username, ViewSaveRequestModel request);
+        Task<TestTable?> GetRowForUpdateAsync(Guid rowID, CancellationToken cancellationToken);
+        Task SaveChangesAsync(CancellationToken cancellationToken);
     }
 }

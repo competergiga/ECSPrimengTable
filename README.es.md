@@ -5807,6 +5807,7 @@ Opciones de configuración para **ECS PrimeNG table**. Incluye configuraciones p
 
 | Propiedad | Parent | Tipo | Default | Descripción |
 |-|-|-|-|-|
+| `contextMenu` | | `ITableContextMenu` | `undefined` | Menú contextual opcional por fila, con endpoint, opciones, iconos, estilos y condiciones. Ver [Menú contextual por fila](#menú-contextual-por-fila). |
 | `statePersistence` | | `object` | `{ enabled: false }` | Opcional estado de consulta en memoria dentro de un ámbito de lista/detalle. Ver [4.19](#419-optional-state-when-returning-from-a-detail-page). |
 | `enabled` | `statePersistence` | `boolean` | `false` | Guardar sobre la destrucción de tabla y restaurar sobre la inicialización en el mismo ámbito. |
 | `key` | `statePersistence` | `string` | `undefined` | Única tabla/contexto clave dentro del ámbito. Se requiere cuando está habilitado, junto con un proveedor de componentes para `ECSPrimengTableStateService`. |
@@ -5933,6 +5934,95 @@ tableOptions = createTableOptions({
 Con los valores predeterminados, Mobile corresponde a menos de 768 px, Tablet a 768–1199 px y Desktop comienza en 1200 px. Los anchos personalizados deben ser finitos y cumplir `0 < tabletMinWidth < desktopMinWidth`; de lo contrario, se produce un error de configuración. Usa los mismos puntos de corte en todos los grids si quieres que clasifiquen la ventana de igual forma.
 
 Los dos menús se activan por separado. Las acciones incorporadas y personalizadas mantienen sus condiciones de visibilidad, activación y sus funciones. Las opciones personalizadas utilizan `label`, después `tooltip` y, como último recurso, `Action N`. Proporciona una etiqueta o tooltip descriptivo a los botones que solo tienen icono. Las acciones de fila reciben la fila correspondiente y las de cabecera reciben `null`. Los menús se añaden a `body` para evitar recortes y admiten navegación por teclado y cierre con Escape.
+
+### Menú contextual por fila
+
+Disponible desde **npm 19.3.0**, junto a **NuGet 8.3.0**. La opción `contextMenu` es opcional: si no la defines, se conserva el comportamiento anterior.
+
+- **Escritorio:** se abre haciendo clic derecho sobre una fila. No se añade un botón de tres puntos ni espacio adicional en la columna de acciones; los botones de fila existentes siguen visibles.
+- **Tablet y teléfono:** con `responsive.rowMenu: true`, el botón **⋮** agrupa las acciones existentes y las del menú contextual. Admite teclado y cierre con Escape. `contextMenu.label` permite personalizar el nombre accesible de este botón.
+- El modo depende del **ancho de la ventana en píxeles CSS**, no del dispositivo físico: por defecto, teléfono por debajo de 768 px, tablet de 768 a 1199 px y escritorio desde 1200 px. Los puntos de corte son configurables.
+
+![Menú contextual de fila en escritorio con iconos, colores personalizados y una acción deshabilitada](docs/images/context-menu-es.png)
+
+Captura del grid principal con datos ficticios. Las acciones de impuestos se habilitan según el valor de la fila; alternar el permiso de borrado está siempre disponible. En escritorio se mantienen los botones normales de fila, sin botón de tres puntos.
+
+#### Configuración en el frontend
+
+```ts
+tableOptions = createTableOptions({
+  responsive: { rowMenu: true },
+  contextMenu: {
+    url: 'MiTabla/MenuContextual',
+    options: [
+      {
+        label: 'Aprobar', value: 1, icon: 'pi pi-check',
+        styleClass: 'accion-aprobar',
+        conditionCol: 'estado', conditionValues: [1, 2]
+      },
+      {
+        label: 'Rechazar', value: 2, icon: 'pi pi-times',
+        style: { color: '#dc2626', fontWeight: 'bold' },
+        conditionCol: 'estado', conditionValues: [3, 4]
+      },
+      { label: 'Otra acción', value: 3 }
+    ]
+  }
+  // Conserva los endpoints de configuración y datos y las demás opciones.
+});
+```
+
+| Propiedad de la opción | Descripción |
+|---|---|
+| `value` | Valor enviado al endpoint. Obligatorio; admite un número o una cadena. |
+| `label` | Texto o clave de traducción de la opción. |
+| `icon` | Clases del icono, por ejemplo `pi pi-check`. Opcional. |
+| `styleClass` | Clases CSS personalizadas. Opcional. Defínelas en los estilos **globales** de la aplicación, porque el menú se añade a `body`. |
+| `style` | Objeto de estilos CSS en línea, por ejemplo `{ color: 'red' }`. Opcional. |
+| `conditionCol` | Nombre exacto del campo de la fila que se debe comprobar. Opcional. |
+| `conditionValues` | Array de valores aceptados para ese campo; basta con que coincida uno. No es una cadena separada por comas. |
+| `enabledCondition` | Función opcional `(rowData) => boolean` para condiciones más complejas. Se combina con la condición del campo mediante AND. |
+
+En el ejemplo, **Aprobar** está habilitada para estados 1 o 2, **Rechazar** para 3 o 4 y **Otra acción** siempre. Las opciones no permitidas siguen visibles, pero deshabilitadas; la condición se comprueba de nuevo antes de ejecutar la acción.
+
+La comparación es estricta: `[1, 2]`, `['1', '2']` y `[true]` no son equivalentes. Los valores booleanos `false` y numéricos `0` son válidos. Sin `conditionCol`, no hay restricción por campo. Si se configura `conditionCol` y el campo falta, es nulo, no coincide o `conditionValues` falta o está vacío, la opción queda deshabilitada.
+
+Los campos de condición se incluyen en la petición de datos aunque sus columnas estén ocultas, sin hacerlas visibles. La API debe devolverlos con los nombres configurados. Al incluirse en `columns`, también pueden participar en la búsqueda global del backend. Las condiciones definidas solo mediante una función deben utilizar datos que la API ya devuelva.
+
+#### Endpoint y refresco
+
+Al seleccionar una opción habilitada, la tabla utiliza la abstracción HTTP existente y envía:
+
+```http
+POST MiTabla/MenuContextual
+Content-Type: application/json
+
+{
+  "rowID": "00000000-0000-0000-0000-000000000001",
+  "value": 1
+}
+```
+
+`rowID` identifica la fila pulsada; no se envía la fila completa. También se admiten identificadores numéricos y valores de acción de texto. El endpoint debe validar **autorización, acciones permitidas y estado actual del registro en la base de datos**. Deshabilitar una opción en el frontend no sustituye estas validaciones.
+
+Devuelve una respuesta HTTP correcta, por ejemplo `204 No Content`, únicamente después de guardar. La tabla reutiliza entonces su recarga de datos, conservando **página, tamaño de página, filtros y ordenación**, sin recargar la página del navegador. La paginación existente del backend ajusta una página que haya quedado fuera de rango.
+
+Si el endpoint devuelve un error HTTP, se muestra mediante el servicio de notificaciones existente y no se ejecuta la recarga de éxito. Mientras hay una acción pendiente, se bloquean nuevas peticiones del menú.
+
+#### Ejemplo y comprobaciones
+
+El grid principal de `/home` utiliza `Test/RowContextMenu`: marcar impuestos como pagados o pendientes según `payedTaxes`, y alternar el indicador de permiso de borrado sin condición. El campo de impuestos se solicita aunque su columna esté oculta. La demo **guarda cambios en su base de datos**; no es un ejemplo de autorización para producción. No se muestran acciones en las filas auxiliares de carga del árbol.
+
+Las peticiones de ejemplo están en [RowContextMenu.http](Backend/ECSPrimengTableExample/RowContextMenu.http). El endpoint devuelve `204` al guardar, `400` ante identificador vacío o acción no válida, `404` si la fila no existe y `409` si su estado ya no permite la acción.
+
+Tras compilar la biblioteca y la demo, ejecuta desde `Frontend/ECSPrimengTable`:
+
+```sh
+node --test tests/context-menu.test.mjs tests/responsive.test.mjs tests/navigation-state.test.mjs
+node tests/context-menu.browser.mjs
+```
+
+La prueba de navegador utiliza datos ficticios y respuestas interceptadas, sin modificar SQL. Requiere Playwright; admite `PLAYWRIGHT_MODULE` y `BROWSER_EXECUTABLE` para reutilizar instalaciones existentes. Comprueba escritorio sin botón de tres puntos, tablet/teléfono, condiciones, iconos, estilos, errores HTTP y conservación de la consulta.
 
 ### DTO del backend
 

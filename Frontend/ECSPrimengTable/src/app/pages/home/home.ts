@@ -66,6 +66,22 @@ export class Home implements OnInit {
     },
     urlTableConfiguration: "Test/GetTableConfiguration",
     urlTableData: "Test/GetTableData",
+    contextMenu: {
+      url: 'Test/RowContextMenu',
+      options: [
+        {
+          label: 'Mark taxes as paid', value: 1, icon: 'pi pi-check',
+          styleClass: 'demo-context-paid',
+          conditionCol: 'payedTaxes', conditionValues: [false]
+        },
+        {
+          label: 'Mark taxes as unpaid', value: 2, icon: 'pi pi-times',
+          style: { color: '#dc2626', fontWeight: 'bold' },
+          conditionCol: 'payedTaxes', conditionValues: [true]
+        },
+        { label: 'Toggle delete permission', value: 3, icon: 'pi pi-lock' }
+      ]
+    },
     globalFilter: { minLength: 3, debounceTime: 400 },
     excelReport: {
       url: "Test/GenerateExcel"

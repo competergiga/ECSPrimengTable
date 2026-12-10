@@ -26,6 +26,13 @@ namespace ECSPrimengTableExample.Repository {
                     .OrderBy(t => t.StatusName);
         }
 
+        public Task<TestTable?> GetRowForUpdateAsync(Guid rowID, CancellationToken cancellationToken) =>
+            _context.TestTables.SingleOrDefaultAsync(row => row.Id == rowID, cancellationToken);
+
+        public async Task SaveChangesAsync(CancellationToken cancellationToken) {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
         public async Task<List<ViewDataModel>> GetViewsAsync(string username, ViewLoadRequestModel request) {
             return await EcsPrimengTableService.GetViewsAsync<TableView, string>(
                 _context,

@@ -9,6 +9,7 @@ import { ITableQueryRequest } from '../../interfaces/table-query-request.interfa
 import { MenuItem } from 'primeng/api';
 import { Table } from 'primeng/table';
 import { DomHandler } from 'primeng/dom';
+import { ITableContextMenuRequest } from '../../interfaces/table-context-menu.interface';
 
 @Injectable({
   providedIn: 'root'
@@ -25,6 +26,9 @@ export class ECSPrimengTableService {
   }
   fetchTableData(url: string, postData: ITableQueryRequest): Observable<HttpResponse<ITablePagedResponse>>{
       return this.http.handleHttpPostRequest<ITablePagedResponse>(url, postData);
+  }
+  executeContextMenuAction(url: string, request: ITableContextMenuRequest): Observable<HttpResponse<unknown>> {
+    return this.http.handleHttpPostRequest<unknown>(url, request);
   }
   fetchExcelReport(url: string, postData: IExcelExportRequest): Observable<HttpResponse<Blob>>{
     let httpOptions = new HttpHeaders({

@@ -38,6 +38,7 @@ Check(grouped.ColumnsInfo.Single(c => c.Field == "tablet").HeaderGroup == "", "C
 Console.WriteLine("Header group metadata: 6 assertions passed.");
 ProgressChecks.Run();
 TreeChecks.Run();
+await ContextMenuChecks.RunAsync();
 
 class Example {
     [ColumnAttributes("Legacy")]

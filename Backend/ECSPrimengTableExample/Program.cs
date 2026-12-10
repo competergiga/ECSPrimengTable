@@ -8,6 +8,7 @@ using Microsoft.OpenApi.Models;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options => {
     options.SwaggerDoc("v1", new OpenApiInfo {
@@ -35,6 +36,7 @@ builder.Services.AddScoped<ITestRepository, TestRepository>();
 #endregion
 builder.Services.AddCors();
 WebApplication app = builder.Build();
+app.UseExceptionHandler();
 app.UseCors(
     options => options.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()
 );

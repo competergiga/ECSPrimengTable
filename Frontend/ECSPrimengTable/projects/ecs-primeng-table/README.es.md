@@ -179,6 +179,16 @@ Los menús de cabecera y fila son opcionales y están desactivados por defecto. 
 
 Consulta [configuración, prioridades y ejemplos](../../../../README.es.md#10-menús-adaptables-y-visibilidad-inicial-de-columnas).
 
+### Menú contextual por fila (19.3.0)
+
+Configura `contextMenu: { url, options }` en `createTableOptions`. Cada opción define `value` y puede incluir `label`, `icon`, `styleClass`, `style`, `conditionCol`, `conditionValues` y `enabledCondition`. Usa arrays como `[1, 2]`, no cadenas separadas por comas. Las opciones que no cumplen sus condiciones permanecen visibles y deshabilitadas. Define las clases CSS en los estilos globales.
+
+En escritorio se abre con clic derecho, sin botón de tres puntos. En tablet y teléfono, activa `responsive.rowMenu: true` para compartir el botón **⋮** con las acciones de fila existentes. El modo depende del ancho de ventana; escritorio comienza en 1200 px con los valores predeterminados.
+
+La opción seleccionada envía un `POST` a `url` con `{ rowID, value }`. Tras una respuesta correcta se recarga la consulta conservando página, filtros y ordenación. Los errores HTTP se notifican y no provocan una recarga de éxito. El servidor debe validar permisos y estado actual del registro; la demo `/home` muestra un endpoint que guarda los cambios.
+
+Consulta la [guía completa con captura y contrato del endpoint](../../../../README.es.md#menú-contextual-por-fila).
+
 
 ### Traducir todos los textos de la interfaz del grid
 

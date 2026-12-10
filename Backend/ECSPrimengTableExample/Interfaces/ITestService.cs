@@ -8,6 +8,7 @@ namespace ECSPrimengTableExample.Interfaces {
         Task<List<EmploymentStatusDto>> GetEmploymentStatusesCategories();
         Task<List<ViewDataModel>> GetViews(string username, ViewLoadRequestModel request);
         Task SaveViews(string username, ViewSaveRequestModel request);
+        Task<RowContextMenuResult> ExecuteRowContextMenuAsync(RowContextMenuRequest request, CancellationToken cancellationToken);
         (bool success, byte[]? file, string errorMsg) GenerateExcelReport(ExcelExportRequestModel inputData);
     }
 }

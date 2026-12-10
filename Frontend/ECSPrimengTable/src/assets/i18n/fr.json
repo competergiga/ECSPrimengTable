@@ -1,4 +1,9 @@
 {
+  "Mark taxes as paid": "Marquer les impôts comme payés",
+  "Mark taxes as unpaid": "Marquer les impôts comme impayés",
+  "Toggle delete permission": "Inverser l'autorisation de suppression",
+  "Row action error": "Erreur d'action sur la ligne",
+  "A row identifier and a context menu endpoint are required.": "Un identifiant de ligne et un endpoint de menu contextuel sont requis.",
   "Select all filtered rows": "Sélectionner toutes les lignes filtrées",
   "Tree demo": "Table hiérarchique",
   "Last row retrieval": "Dernier chargement des lignes",

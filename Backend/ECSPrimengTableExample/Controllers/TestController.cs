@@ -33,6 +33,24 @@ namespace ECSPrimengTableExample.Controllers {
         #endregion
 
         #region HttpPost - GetTableData
+        [HttpPost("RowContextMenu")]
+        [Consumes("application/json")]
+        [SwaggerOperation("Executes a demo row action.", "1: mark taxes paid; 2: mark taxes unpaid; 3: toggle the demo delete flag. Current row conditions are validated on the server.")]
+        [SwaggerResponse(StatusCodes.Status204NoContent, "The action was saved.")]
+        [SwaggerResponse(StatusCodes.Status400BadRequest, "Invalid row ID or action.", typeof(ProblemDetails))]
+        [SwaggerResponse(StatusCodes.Status404NotFound, "The row no longer exists.", typeof(ProblemDetails))]
+        [SwaggerResponse(StatusCodes.Status409Conflict, "The row state no longer allows the action.", typeof(ProblemDetails))]
+        public async Task<IActionResult> RowContextMenu([FromBody] RowContextMenuRequest request, CancellationToken cancellationToken) {
+            var result = await _service.ExecuteRowContextMenuAsync(request, cancellationToken);
+            return result switch {
+                RowContextMenuResult.Success => NoContent(),
+                RowContextMenuResult.InvalidAction => Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid row ID or action."),
+                RowContextMenuResult.NotFound => Problem(statusCode: StatusCodes.Status404NotFound, title: "The row no longer exists."),
+                RowContextMenuResult.Conflict => Problem(statusCode: StatusCodes.Status409Conflict, title: "The row state no longer allows the action."),
+                _ => throw new InvalidOperationException("Unknown row action result.")
+            };
+        }
+
         [HttpPost("GetSelectionKeys")]
         public IActionResult GetSelectionKeys([FromBody] TableQueryRequestModel request) {
             if (!ECS.PrimengTable.Services.EcsPrimengTableService.ValidateItemsPerPageAndCols(request.PageSize, request.Columns))

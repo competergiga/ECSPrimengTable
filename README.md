@@ -5775,6 +5775,50 @@ Mobile is below 768 px, Tablet is 768–1199 px, and Desktop starts at 1200 px w
 
 Header and row menus can be enabled independently. Built-in and custom actions preserve their visible/enabled conditions and callbacks. Custom entries use `label`, then `tooltip`, then `Action N`: provide a meaningful label or tooltip for icon-only buttons. Row callbacks receive the corresponding row; header callbacks receive `null`. Menus attach to `body` to avoid clipping and support keyboard navigation and Escape.
 
+### Row context menu
+
+The optional `contextMenu` is available by right-clicking a data row on desktop, without displaying a three-dot button or reserving extra action-column space. With `responsive.rowMenu: true`, tablet and phone layouts expose a keyboard-accessible three-dot button; both sets of actions share the existing compact row menu. Existing desktop row action buttons stay unchanged. `contextMenu.label` optionally customizes the compact trigger's accessible name. Tree placeholder rows do not expose actions.
+
+![Desktop row context menu with icons, custom colors and a disabled action](docs/images/context-menu-en.png)
+
+The main grid example is shown with synthetic data. The paid/unpaid actions are enabled according to the clicked row's tax status; toggling the demo delete flag is always available. Desktop keeps the regular row buttons without adding a kebab trigger.
+
+```ts
+tableOptions = createTableOptions({
+  responsive: { rowMenu: true },
+  contextMenu: {
+    url: 'Test/RowContextMenu',
+    options: [
+      {
+        label: 'Approve', value: 1, icon: 'pi pi-check',
+        styleClass: 'approve-action',
+        conditionCol: 'state', conditionValues: [1, 2]
+      },
+      {
+        label: 'Reject', value: 2,
+        style: { color: '#dc2626', fontWeight: 'bold' },
+        conditionCol: 'state', conditionValues: [3, 4]
+      },
+      { label: 'Other action', value: 3 }
+    ]
+  }
+});
+```
+
+`label`, `icon`, `styleClass` and `style` are optional presentation properties. Put custom CSS classes in the host application's **global styles**, since overlays attach to `body`. Labels use the existing translation service.
+
+`conditionValues` is an array, not a comma-separated string. Values use strict equality: `[1, 2]`, `['1', '2']` and `[true]` are different conditions. Without `conditionCol` an option is enabled. With it, a missing/null value, absent/empty `conditionValues`, or a nonmatching value disables (never hides) the option. Optional `enabledCondition(row)` is AND-combined with this rule for more complex frontend logic. Conditions are checked again before dispatch.
+
+Condition fields are included in data requests even if their columns are hidden, without adding them to the visible columns. The API must return those fields under the configured names. As they are included in the query's `columns`, they can also participate in backend global search. Callback-only conditions must use fields the API already returns.
+
+Selecting an enabled option sends `POST` to `url` with `{ "rowID": "<guid>", "value": 1 }` using the existing HTTP abstraction (numeric row keys and string action values are also supported). The endpoint must validate authorization, allowed actions and the **current database state**; disabled frontend controls are not authorization. Return a successful HTTP status such as `204 No Content` only after saving, and non-2xx statuses for failures.
+
+Success reuses the table's refresh path, preserving the current page, page size, filters and sorting. The existing backend paging logic adjusts an out-of-range page after a mutation. Errors use the existing notification service and do not trigger a success refresh. Concurrent menu requests are blocked until the current action finishes.
+
+The main `home` demo uses `Test/RowContextMenu`: mark taxes paid/unpaid (conditional, including when the taxes column is hidden), or toggle the demo delete flag (always enabled). It writes to the example database; it is **not** a production authorization example. Sample HTTP requests are in `Backend/ECSPrimengTableExample/RowContextMenu.http`.
+
+Build the library and demo, then run `node --test tests/context-menu.test.mjs tests/responsive.test.mjs tests/navigation-state.test.mjs`. Optional browser validation: `node tests/context-menu.browser.mjs` (same Playwright environment settings described below).
+
 ### Backend DTO
 
 ```csharp
